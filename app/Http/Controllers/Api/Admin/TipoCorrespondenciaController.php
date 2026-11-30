@@ -29,7 +29,7 @@ class TipoCorrespondenciaController extends Controller
 
     public function store(StoreTipoCorrespondenciaRequest $request): TipoCorrespondenciaResource
     {
-        $tipo = TipoCorrespondencia::create($request->validated());
+        $tipo = TipoCorrespondencia::create(array_merge(['activo' => true], $request->validated()));
 
         $this->auditoria->registrar($request->user(), 'tipo_correspondencia.creado', $tipo, null, $tipo->toArray(), $request);
 

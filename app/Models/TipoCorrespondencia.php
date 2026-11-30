@@ -10,6 +10,15 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['nombre', 'activo'])]
 class TipoCorrespondencia extends Model
 {
+    protected $table = 'tipos_correspondencia';
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'activo' => true,
+    ];
+
     /** @use HasFactory<TipoCorrespondenciaFactory> */
     use HasFactory;
 
