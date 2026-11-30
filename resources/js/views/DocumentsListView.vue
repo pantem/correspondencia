@@ -178,7 +178,6 @@ function claseEstado(estado) {
                     <tr>
                         <th class="px-4 py-3">Folio</th>
                         <th class="px-4 py-3">Fecha</th>
-                        <th class="px-4 py-3">Sentido</th>
                         <th class="px-4 py-3">Tipo</th>
                         <th class="px-4 py-3">Remitente</th>
                         <th class="px-4 py-3">Asunto</th>
@@ -206,7 +205,6 @@ function claseEstado(estado) {
                             </RouterLink>
                         </td>
                         <td class="px-4 py-3">{{ doc.fecha_documento }}</td>
-                        <td class="px-4 py-3">{{ doc.sentido }}</td>
                         <td class="px-4 py-3">{{ doc.tipo_correspondencia }}</td>
                         <td class="px-4 py-3">{{ doc.remitente || '—' }}</td>
                         <td class="max-w-xs truncate px-4 py-3">{{ doc.asunto }}</td>

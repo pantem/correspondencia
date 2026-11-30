@@ -531,10 +531,6 @@ function claseMovimiento(tipo) {
 
                 <dl v-else class="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
                     <div>
-                        <dt class="text-gray-500">Sentido</dt>
-                        <dd>{{ doc.sentido }}</dd>
-                    </div>
-                    <div>
                         <dt class="text-gray-500">Tipo</dt>
                         <dd>{{ doc.tipo_correspondencia }}</dd>
                     </div>

@@ -6,7 +6,6 @@ import client from '../api/client';
 const router = useRouter();
 
 const form = reactive({
-    sentido: 'recibida',
     tipo_correspondencia: 'oficio',
     fecha_documento: new Date().toISOString().slice(0, 10),
     fecha_recepcion: new Date().toISOString().slice(0, 10),
@@ -30,7 +29,6 @@ const errores = ref({});
 const error = ref('');
 const cargando = ref(false);
 
-const sentidos = ['recibida', 'enviada'];
 const tipos = ['oficio', 'carta', 'memorando', 'solicitud', 'otro'];
 const canales = ['presencial', 'correo', 'correo_electronico', 'mensajero', 'otro'];
 const prioridades = ['normal', 'urgente'];
@@ -97,12 +95,6 @@ async function submit() {
 
         <form class="mt-4 rounded-lg border bg-white p-6" @submit.prevent="submit">
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <label class="text-sm font-medium">
-                    Sentido *
-                    <select v-model="form.sentido" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm">
-                        <option v-for="s in sentidos" :key="s" :value="s">{{ s }}</option>
-                    </select>
-                </label>
                 <label class="text-sm font-medium">
                     Tipo de correspondencia *
                     <select v-model="form.tipo_correspondencia" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm">

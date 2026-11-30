@@ -15,7 +15,6 @@ return new class extends Migration
             $table->id();
             $table->string('folio')->unique();
             $table->unsignedSmallInteger('anio')->index();
-            $table->string('sentido'); // recibida | enviada (RF-01)
             $table->string('tipo_correspondencia'); // oficio, carta, memorando, solicitud, otro (RF-02)
             $table->date('fecha_documento');
             $table->date('fecha_recepcion')->nullable();

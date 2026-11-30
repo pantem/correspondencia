@@ -42,7 +42,6 @@ class VolanteTest extends TestCase
         Sanctum::actingAs($this->oficialia());
 
         return $this->postJson('/api/documents', [
-            'sentido' => 'recibida',
             'tipo_correspondencia' => 'oficio',
             'fecha_documento' => now()->subDay()->toDateString(),
             'asunto' => 'Solicitud de obra',

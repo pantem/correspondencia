@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use App\Enums\CanalRecepcion;
 use App\Enums\Prioridad;
-use App\Enums\SentidoCorrespondencia;
 use App\Enums\TipoCorrespondencia;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -23,7 +22,6 @@ class StoreDocumentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'sentido' => ['required', Rule::enum(SentidoCorrespondencia::class)],
             'tipo_correspondencia' => ['required', Rule::enum(TipoCorrespondencia::class)],
             'fecha_documento' => ['required', 'date'],
             'fecha_recepcion' => ['nullable', 'date', 'after_or_equal:fecha_documento'],

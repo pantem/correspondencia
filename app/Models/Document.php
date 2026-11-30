@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Enums\EstadoDocumento;
 use App\Enums\Prioridad;
-use App\Enums\SentidoCorrespondencia;
 use App\Enums\TipoCorrespondencia;
 use Database\Factories\DocumentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -19,7 +18,6 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 #[Fillable([
     'folio',
     'anio',
-    'sentido',
     'tipo_correspondencia',
     'fecha_documento',
     'fecha_recepcion',
@@ -55,7 +53,6 @@ class Document extends Model
             'fecha_recepcion' => 'date',
             'plazo' => 'date',
             'datos_extra' => 'array',
-            'sentido' => SentidoCorrespondencia::class,
             'tipo_correspondencia' => TipoCorrespondencia::class,
             'prioridad' => Prioridad::class,
             'estado' => EstadoDocumento::class,

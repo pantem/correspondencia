@@ -138,8 +138,7 @@
         <table class="datos">
             <tr>
                 <td class="ancho">
-                    <span class="etiqueta">Procedencia</span>
-                    {{ $documento->sentido->value === 'recibida' ? 'Correspondencia recibida' : 'Correspondencia enviada' }}
+                    <span class="etiqueta">Remitente</span>
                     @if ($documento->remitente) · {{ $documento->remitente }} @endif
                     @if ($documento->dependencia) · {{ $documento->dependencia }} @endif
                 </td>

@@ -44,7 +44,6 @@ class DocumentRegistrationTest extends TestCase
     private function payloadDocumento(array $overrides = []): array
     {
         return array_merge([
-            'sentido' => 'recibida',
             'tipo_correspondencia' => 'oficio',
             'fecha_documento' => now()->subDay()->toDateString(),
             'fecha_recepcion' => now()->toDateString(),
@@ -71,7 +70,6 @@ class DocumentRegistrationTest extends TestCase
 
         $this->assertDatabaseHas('documents', [
             'folio' => sprintf('%04d-%d', 1, now()->year),
-            'sentido' => 'recibida',
             'estado' => 'registrado',
         ]);
     }
@@ -119,7 +117,7 @@ class DocumentRegistrationTest extends TestCase
 
         $this->postJson('/api/documents', [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['sentido', 'tipo_correspondencia', 'fecha_documento', 'asunto']);
+            ->assertJsonValidationErrors(['tipo_correspondencia', 'fecha_documento', 'asunto']);
     }
 
     public function test_busqueda_multi_criterio(): void

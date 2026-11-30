@@ -4,7 +4,6 @@ namespace Database\Factories;
 
 use App\Enums\EstadoDocumento;
 use App\Enums\Prioridad;
-use App\Enums\SentidoCorrespondencia;
 use App\Enums\TipoCorrespondencia;
 use App\Models\Document;
 use App\Models\User;
@@ -25,7 +24,6 @@ class DocumentFactory extends Factory
         return [
             'folio' => sprintf('%04d-%d', fake()->unique()->numberBetween(1, 9999), now()->year),
             'anio' => now()->year,
-            'sentido' => SentidoCorrespondencia::Recibida,
             'tipo_correspondencia' => TipoCorrespondencia::Oficio,
             'fecha_documento' => now()->subDays(3)->toDateString(),
             'fecha_recepcion' => now()->toDateString(),

@@ -38,10 +38,6 @@ class DocumentFilters
             $query->where('estado', $request->string('estado'));
         }
 
-        if ($request->filled('sentido')) {
-            $query->where('sentido', $request->string('sentido'));
-        }
-
         if ($request->filled('fecha_desde')) {
             $query->whereDate('fecha_documento', '>=', $request->string('fecha_desde'));
         }
