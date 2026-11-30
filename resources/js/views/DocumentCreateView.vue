@@ -152,7 +152,7 @@ async function submit() {
                         <option v-for="p in prioridades" :key="p" :value="p">{{ p }}</option>
                     </select>
                 </label>
-                <label class="text-sm font-medium sm:col-span-2">
+                <!--label class="text-sm font-medium sm:col-span-2">
                     Datos especializados (JSON, opcional)
                     <textarea
                         v-model="form.datos_extra"
@@ -161,7 +161,7 @@ async function submit() {
                         placeholder='{"clave": "valor"}'
                     ></textarea>
                     <span v-if="errores.datos_extra" class="mt-1 block text-xs text-red-600">{{ errores.datos_extra[0] }}</span>
-                </label>
+                </label-->
             </div>
 
             <div class="mt-6 flex gap-3">

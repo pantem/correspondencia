@@ -172,19 +172,9 @@
                 </td>
             </tr>
             <tr>
-                <td class="ancho">
+                <td class="completo">
                     <span class="etiqueta">Tipo de asignación</span>
                     {{ $turno->tipo_asignacion->value === 'atencion' ? 'Atención (requiere respuesta)' : 'Conocimiento (no exige respuesta)' }}
-                </td>
-                <td class="ancho">
-                    <span class="etiqueta">Plazo aplicable</span>
-                    @if ($turno->tipo_asignacion->value === 'conocimiento')
-                        Sin plazo — el conocimiento no vence
-                    @elseif ($turno->plazo)
-                        {{ $turno->plazo->format('d/m/Y') }}{{ $turno->plazo->isPast() ? ' (vencido)' : '' }}
-                    @else
-                        —
-                    @endif
                 </td>
             </tr>
             <tr>
