@@ -29,6 +29,7 @@ const areas = ref([]);
 const errores = ref({});
 const error = ref('');
 const cargando = ref(false);
+const canales = ['correo', 'físico'];
 
 async function cargarAreas() {
     const { data } = await client.get('/admin/areas');
