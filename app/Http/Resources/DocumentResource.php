@@ -28,7 +28,7 @@ class DocumentResource extends JsonResource
             'observaciones' => $this->observaciones,
             'anexos' => $this->anexos,
             'canal_recepcion' => $this->canal_recepcion,
-            'prioridad' => $this->prioridad?->value ?? $this->prioridad,
+            'prioridad' => $this->prioridad,
             'plazo' => $this->plazo?->toDateString(),
             'estado' => $this->estado?->value ?? $this->estado,
             'area_id' => $this->area_id,

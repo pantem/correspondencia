@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\Admin\AreaController;
 use App\Http\Controllers\Api\Admin\CargoController;
+use App\Http\Controllers\Api\Admin\PrioridadController;
 use App\Http\Controllers\Api\Admin\TipoCorrespondenciaController;
 use App\Http\Controllers\Api\Admin\TitularController;
 use App\Http\Controllers\Api\Admin\UserController;
@@ -78,6 +79,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/admin/areas', [AreaController::class, 'index'])->name('admin.areas.index');
     Route::get('/admin/cargos', [CargoController::class, 'index'])->name('admin.cargos.index');
+    Route::get('/admin/prioridades', [PrioridadController::class, 'index'])->name('admin.prioridades.index');
     Route::get('/admin/tipos-correspondencia', [TipoCorrespondenciaController::class, 'index'])->name('admin.tipos-correspondencia.index');
     Route::get('/admin/titulares', [TitularController::class, 'index'])->name('admin.titulares.index');
 
@@ -90,6 +92,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::post('/admin/titulares', [TitularController::class, 'store'])->name('admin.titulares.store');
         Route::put('/admin/titulares/{titular}', [TitularController::class, 'update'])->name('admin.titulares.update');
+
+        Route::post('/admin/prioridades', [PrioridadController::class, 'store'])->name('admin.prioridades.store');
+        Route::put('/admin/prioridades/{prioridad}', [PrioridadController::class, 'update'])->name('admin.prioridades.update');
+        Route::delete('/admin/prioridades/{prioridad}', [PrioridadController::class, 'destroy'])->name('admin.prioridades.destroy');
 
         Route::post('/admin/tipos-correspondencia', [TipoCorrespondenciaController::class, 'store'])->name('admin.tipos-correspondencia.store');
         Route::put('/admin/tipos-correspondencia/{tipo}', [TipoCorrespondenciaController::class, 'update'])->name('admin.tipos-correspondencia.update');

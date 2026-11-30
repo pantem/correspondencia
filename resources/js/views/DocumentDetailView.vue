@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import client from '../api/client';
 import { abrirEnNuevaVentana, descargar } from '../api/descargar';
 import { useAuthStore } from '../stores/auth';
+import PrioridadSelect from '../components/PrioridadSelect.vue';
 
 const props = defineProps({ folio: { type: String, required: true } });
 
@@ -495,10 +496,7 @@ function claseMovimiento(tipo) {
                     </label>
                     <label class="text-sm font-medium">
                         Prioridad
-                        <select v-model="form.prioridad" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm">
-                            <option value="normal">normal</option>
-                            <option value="urgente">urgente</option>
-                        </select>
+                        <PrioridadSelect v-model="form.prioridad" />
                     </label>
                     <label class="text-sm font-medium sm:col-span-2">
                         Resumen

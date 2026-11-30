@@ -3,6 +3,7 @@ import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import client from '../api/client';
 import TipoCorrespondenciaSelect from '../components/TipoCorrespondenciaSelect.vue';
+import PrioridadSelect from '../components/PrioridadSelect.vue';
 
 const router = useRouter();
 
@@ -28,8 +29,6 @@ const areas = ref([]);
 const errores = ref({});
 const error = ref('');
 const cargando = ref(false);
-const canales = ['correo', 'físico'];
-const prioridades = ['normal', 'urgente'];
 
 async function cargarAreas() {
     const { data } = await client.get('/admin/areas');
@@ -146,9 +145,7 @@ async function submit() {
                 </label>
                 <label class="text-sm font-medium">
                     Prioridad
-                    <select v-model="form.prioridad" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm">
-                        <option v-for="p in prioridades" :key="p" :value="p">{{ p }}</option>
-                    </select>
+                    <PrioridadSelect v-model="form.prioridad" />
                 </label>
                 <!--label class="text-sm font-medium sm:col-span-2">
                     Datos especializados (JSON, opcional)

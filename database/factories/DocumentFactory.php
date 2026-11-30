@@ -3,7 +3,6 @@
 namespace Database\Factories;
 
 use App\Enums\EstadoDocumento;
-use App\Enums\Prioridad;
 use App\Models\Document;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -35,7 +34,7 @@ class DocumentFactory extends Factory
             'observaciones' => null,
             'anexos' => null,
             'canal_recepcion' => 'presencial',
-            'prioridad' => Prioridad::Normal,
+            'prioridad' => 'normal',
             'plazo' => null,
             'estado' => EstadoDocumento::Registrado,
             'area_id' => null,

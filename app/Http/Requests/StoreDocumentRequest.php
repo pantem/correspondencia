@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use App\Enums\CanalRecepcion;
-use App\Enums\Prioridad;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -33,7 +32,7 @@ class StoreDocumentRequest extends FormRequest
             'observaciones' => ['nullable', 'string', 'max:5000'],
             'anexos' => ['nullable', 'string', 'max:2000'],
             'canal_recepcion' => ['nullable', Rule::enum(CanalRecepcion::class)],
-            'prioridad' => ['nullable', Rule::enum(Prioridad::class)],
+            'prioridad' => ['nullable', 'string', 'exists:prioridades,nombre'],
             'plazo' => ['nullable', 'date'],
             'area_id' => ['nullable', 'integer', 'exists:areas,id'],
             'datos_extra' => ['nullable', 'array'],

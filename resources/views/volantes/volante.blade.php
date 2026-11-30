@@ -194,7 +194,7 @@
             @else
                 Turno generado directamente.
             @endif
-            · Prioridad: {{ $documento->prioridad->value }}
+            · Prioridad: {{ $documento->prioridad }}
             · Estado del turno: {{ str_replace('_', ' ', $turno->estado->value) }}
         </div>
 
