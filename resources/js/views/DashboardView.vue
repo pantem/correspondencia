@@ -98,7 +98,6 @@ function claseEstado(estado) {
                                     <th class="px-3 py-2">Asunto</th>
                                     <th class="px-3 py-2">Área</th>
                                     <th class="px-3 py-2">Estado</th>
-                                    <th class="px-3 py-2">Plazo</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -127,12 +126,6 @@ function claseEstado(estado) {
                                         >
                                             acuse pendiente
                                         </span>
-                                    </td>
-                                    <td class="px-3 py-3 text-xs">
-                                        <span v-if="turno.vencido" class="font-semibold text-red-600">
-                                            {{ turno.plazo }} · vencido
-                                        </span>
-                                        <span v-else>{{ turno.plazo || '—' }}</span>
                                     </td>
                                 </tr>
                             </tbody>

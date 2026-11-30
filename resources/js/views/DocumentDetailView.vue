@@ -38,7 +38,6 @@ const correccion = reactive({
     responsable_id: '',
     tipo_asignacion: '',
     instrucciones: '',
-    plazo: '',
     guardando: false,
 });
 
@@ -52,7 +51,6 @@ const form = reactive({
     prioridad: 'normal',
     resumen: '',
     observaciones: '',
-    plazo: '',
 });
 
 const estados = ['registrado', 'en_tramite', 'resuelto', 'cancelado'];
@@ -68,7 +66,6 @@ async function cargar() {
             prioridad: data.data.prioridad,
             resumen: data.data.resumen || '',
             observaciones: data.data.observaciones || '',
-            plazo: data.data.plazo || '',
         });
     } catch (err) {
         error.value = err.response?.status === 404
@@ -131,13 +128,13 @@ onMounted(() => {
 });
 
 function abrirFormTurno() {
-    formTurno.value = [{ area_id: '', tipo_asignacion: 'atencion', instrucciones: '', plazo: '', responsable_id: '' }];
+    formTurno.value = [{ area_id: '', tipo_asignacion: 'atencion', instrucciones: '', responsable_id: '' }];
     errorTurno.value = '';
     mostrarFormTurno.value = true;
 }
 
 function agregarFilaTurno() {
-    formTurno.value.push({ area_id: '', tipo_asignacion: 'atencion', instrucciones: '', plazo: '', responsable_id: '' });
+    formTurno.value.push({ area_id: '', tipo_asignacion: 'atencion', instrucciones: '', responsable_id: '' });
 }
 
 async function turnar() {
@@ -150,7 +147,6 @@ async function turnar() {
                 tipo_asignacion: fila.tipo_asignacion,
             };
             if (fila.instrucciones) payload.instrucciones = fila.instrucciones;
-            if (fila.plazo) payload.plazo = fila.plazo;
             if (fila.responsable_id) payload.responsable_id = Number(fila.responsable_id);
             return payload;
         });
@@ -238,7 +234,6 @@ async function guardar() {
     error.value = '';
     try {
         const payload = { ...form };
-        if (!payload.plazo) delete payload.plazo;
         const { data } = await client.put(`/documents/${props.folio}`, payload);
         doc.value = data.data;
         editando.value = false;
@@ -387,7 +382,6 @@ function abrirCorreccion(turno) {
     correccion.responsable_id = turno.responsable?.id || '';
     correccion.tipo_asignacion = turno.tipo_asignacion;
     correccion.instrucciones = turno.instrucciones || '';
-    correccion.plazo = turno.plazo || '';
     accion.value = { turnoId: turno.id, tipo: 'corregir', notas: '', responsable_id: '' };
     errorTurno.value = '';
 }
@@ -400,7 +394,6 @@ async function guardarCorreccion() {
             area_destino_id: Number(correccion.area_destino_id),
             tipo_asignacion: correccion.tipo_asignacion,
             instrucciones: correccion.instrucciones || null,
-            plazo: correccion.plazo || null,
         };
         if (correccion.responsable_id) {
             payload.responsable_id = Number(correccion.responsable_id);
@@ -507,10 +500,6 @@ function claseMovimiento(tipo) {
                             <option value="urgente">urgente</option>
                         </select>
                     </label>
-                    <label class="text-sm font-medium">
-                        Plazo
-                        <input v-model="form.plazo" type="date" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
-                    </label>
                     <label class="text-sm font-medium sm:col-span-2">
                         Resumen
                         <textarea v-model="form.resumen" rows="3" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"></textarea>
@@ -563,16 +552,8 @@ function claseMovimiento(tipo) {
                         <dd>{{ doc.cargo_remitente || '—' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-gray-500">Área relacionada</dt>
-                        <dd>{{ doc.area?.nombre || '—' }}</dd>
-                    </div>
-                    <div>
                         <dt class="text-gray-500">Prioridad</dt>
                         <dd>{{ doc.prioridad }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-gray-500">Plazo</dt>
-                        <dd>{{ doc.plazo || '—' }}</dd>
                     </div>
                     <div class="sm:col-span-2">
                         <dt class="text-gray-500">Asunto</dt>
@@ -753,10 +734,6 @@ function claseMovimiento(tipo) {
                         </select>
                     </label>
                     <label class="text-sm font-medium">
-                        Plazo
-                        <input v-model="fila.plazo" type="date" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
-                    </label>
-                    <label class="text-sm font-medium">
                         Instrucciones
                         <input v-model="fila.instrucciones" type="text" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
                     </label>
@@ -792,7 +769,6 @@ function claseMovimiento(tipo) {
                             <th class="px-3 py-2">Tipo</th>
                             <th class="px-3 py-2">Estado</th>
                             <th class="px-3 py-2">Responsable</th>
-                            <th class="px-3 py-2">Plazo</th>
                             <th class="px-3 py-2">Acuse</th>
                             <th class="px-3 py-2">Instrucciones</th>
                             <th class="px-3 py-2 text-right">Acciones</th>
@@ -830,10 +806,6 @@ function claseMovimiento(tipo) {
                                 </span>
                             </td>
                             <td class="px-3 py-3">{{ turno.responsable?.name || 'Sin asignar' }}</td>
-                            <td class="px-3 py-3 text-xs">
-                                <span v-if="turno.vencido" class="font-semibold text-red-600">{{ turno.plazo }} · vencido</span>
-                                <span v-else>{{ turno.plazo || '—' }}</span>
-                            </td>
                             <td class="px-3 py-3 text-xs">
                                 <span
                                     v-if="turno.acuse_pendiente"
@@ -921,10 +893,6 @@ function claseMovimiento(tipo) {
                             <option value="">Sin asignar</option>
                             <option v-for="u in usuarios" :key="u.id" :value="u.id">{{ u.name }}</option>
                         </select>
-                    </label>
-                    <label class="text-sm font-medium">
-                        Plazo
-                        <input v-model="correccion.plazo" type="date" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
                     </label>
                     <label class="text-sm font-medium">
                         Instrucciones

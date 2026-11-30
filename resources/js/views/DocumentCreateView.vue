@@ -19,7 +19,6 @@ const form = reactive({
     anexos: '',
     canal_recepcion: 'presencial',
     prioridad: 'normal',
-    plazo: '',
     area_id: '',
     datos_extra: '',
 });
@@ -30,7 +29,7 @@ const error = ref('');
 const cargando = ref(false);
 
 const tipos = ['oficio', 'carta', 'memorando', 'solicitud', 'otro'];
-const canales = ['presencial', 'correo', 'correo_electronico', 'mensajero', 'otro'];
+const canales = ['correo', 'físico'];
 const prioridades = ['normal', 'urgente'];
 
 async function cargarAreas() {
@@ -49,7 +48,6 @@ async function submit() {
     delete payload.area_id;
     if (form.area_id) payload.area_id = Number(form.area_id);
     if (!payload.fecha_recepcion) delete payload.fecha_recepcion;
-    if (!payload.plazo) delete payload.plazo;
     if (!payload.oficio_original) delete payload.oficio_original;
     if (!payload.remitente) delete payload.remitente;
     if (!payload.dependencia) delete payload.dependencia;
@@ -110,7 +108,7 @@ async function submit() {
                     <input v-model="form.fecha_recepcion" type="date" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
                 </label>
                 <label class="text-sm font-medium">
-                    Oficio original
+                    Número de Oficio
                     <input v-model="form.oficio_original" type="text" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" placeholder="DO-001/2027" />
                 </label>
                 <label class="text-sm font-medium">
@@ -130,13 +128,6 @@ async function submit() {
                 <label class="text-sm font-medium">
                     Cargo del remitente
                     <input v-model="form.cargo_remitente" type="text" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
-                </label>
-                <label class="text-sm font-medium">
-                    Área relacionada
-                    <select v-model="form.area_id" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm">
-                        <option value="">— Sin área —</option>
-                        <option v-for="a in areas" :key="a.id" :value="a.id">{{ a.nombre }}</option>
-                    </select>
                 </label>
                 <label class="text-sm font-medium sm:col-span-2">
                     Asunto *
@@ -160,10 +151,6 @@ async function submit() {
                     <select v-model="form.prioridad" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm">
                         <option v-for="p in prioridades" :key="p" :value="p">{{ p }}</option>
                     </select>
-                </label>
-                <label class="text-sm font-medium">
-                    Plazo
-                    <input v-model="form.plazo" type="date" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
                 </label>
                 <label class="text-sm font-medium sm:col-span-2">
                     Datos especializados (JSON, opcional)

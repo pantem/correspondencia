@@ -128,7 +128,7 @@ function claseEstado(estado) {
                 <input v-model="filtros.remitente" type="text" class="mt-1 w-full rounded border border-gray-300 px-3 py-1.5 text-sm" />
             </label>
             <label class="text-sm">
-                Oficio original
+                Número de Oficio
                 <input v-model="filtros.oficio" type="text" class="mt-1 w-full rounded border border-gray-300 px-3 py-1.5 text-sm" />
             </label>
             <label class="text-sm">

@@ -193,7 +193,6 @@ function claseEstado(estado) {
                         <th class="px-4 py-3">Tipo</th>
                         <th class="px-4 py-3">Estado</th>
                         <th class="px-4 py-3">Responsable</th>
-                        <th class="px-4 py-3">Plazo</th>
                         <th class="px-4 py-3">Acuse</th>
                         <th class="px-4 py-3">Volante</th>
                     </tr>
@@ -229,12 +228,6 @@ function claseEstado(estado) {
                             </span>
                         </td>
                         <td class="px-4 py-3">{{ turno.responsable?.name || 'Sin asignar' }}</td>
-                        <td class="px-4 py-3 text-xs">
-                            <span v-if="turno.vencido" class="font-semibold text-red-600">
-                                {{ turno.plazo }} · vencido
-                            </span>
-                            <span v-else>{{ turno.plazo || '—' }}</span>
-                        </td>
                         <td class="px-4 py-3 text-xs">
                             <span
                                 v-if="turno.acuse_pendiente"
