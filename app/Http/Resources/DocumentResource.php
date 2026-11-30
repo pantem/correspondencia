@@ -16,7 +16,7 @@ class DocumentResource extends JsonResource
             'id' => $this->id,
             'folio' => $this->folio,
             'anio' => $this->anio,
-            'tipo_correspondencia' => $this->tipo_correspondencia?->value ?? $this->tipo_correspondencia,
+            'tipo_correspondencia' => $this->tipo_correspondencia,
             'fecha_documento' => $this->fecha_documento?->toDateString(),
             'fecha_recepcion' => $this->fecha_recepcion?->toDateString(),
             'oficio_original' => $this->oficio_original,

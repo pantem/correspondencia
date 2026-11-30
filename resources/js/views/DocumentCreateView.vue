@@ -2,6 +2,7 @@
 import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import client from '../api/client';
+import TipoCorrespondenciaSelect from '../components/TipoCorrespondenciaSelect.vue';
 
 const router = useRouter();
 
@@ -27,8 +28,6 @@ const areas = ref([]);
 const errores = ref({});
 const error = ref('');
 const cargando = ref(false);
-
-const tipos = ['oficio', 'carta', 'memorando', 'solicitud', 'otro'];
 const canales = ['correo', 'físico'];
 const prioridades = ['normal', 'urgente'];
 
@@ -95,9 +94,8 @@ async function submit() {
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label class="text-sm font-medium">
                     Tipo de correspondencia *
-                    <select v-model="form.tipo_correspondencia" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm">
-                        <option v-for="t in tipos" :key="t" :value="t">{{ t }}</option>
-                    </select>
+                    <TipoCorrespondenciaSelect v-model="form.tipo_correspondencia" />
+                    <span v-if="errores.tipo_correspondencia" class="mt-1 block text-xs text-red-600">{{ errores.tipo_correspondencia[0] }}</span>
                 </label>
                 <label class="text-sm font-medium">
                     Fecha del documento *

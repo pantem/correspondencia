@@ -5,7 +5,6 @@ namespace App\Http\Requests;
 use App\Enums\CanalRecepcion;
 use App\Enums\EstadoDocumento;
 use App\Enums\Prioridad;
-use App\Enums\TipoCorrespondencia;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -23,7 +22,7 @@ class UpdateDocumentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'tipo_correspondencia' => ['sometimes', Rule::enum(TipoCorrespondencia::class)],
+            'tipo_correspondencia' => ['sometimes', 'string', 'exists:tipos_correspondencia,nombre'],
             'fecha_documento' => ['sometimes', 'date'],
             'fecha_recepcion' => ['nullable', 'date'],
             'oficio_original' => ['nullable', 'string', 'max:100'],

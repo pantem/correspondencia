@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Enums\EstadoDocumento;
 use App\Enums\Prioridad;
-use App\Enums\TipoCorrespondencia;
 use Database\Factories\DocumentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\RouteKey;
@@ -53,7 +52,6 @@ class Document extends Model
             'fecha_recepcion' => 'date',
             'plazo' => 'date',
             'datos_extra' => 'array',
-            'tipo_correspondencia' => TipoCorrespondencia::class,
             'prioridad' => Prioridad::class,
             'estado' => EstadoDocumento::class,
         ];

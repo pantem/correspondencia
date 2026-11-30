@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\Admin\AreaController;
 use App\Http\Controllers\Api\Admin\CargoController;
+use App\Http\Controllers\Api\Admin\TipoCorrespondenciaController;
 use App\Http\Controllers\Api\Admin\TitularController;
 use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\AuditLogController;
@@ -77,6 +78,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/admin/areas', [AreaController::class, 'index'])->name('admin.areas.index');
     Route::get('/admin/cargos', [CargoController::class, 'index'])->name('admin.cargos.index');
+    Route::get('/admin/tipos-correspondencia', [TipoCorrespondenciaController::class, 'index'])->name('admin.tipos-correspondencia.index');
     Route::get('/admin/titulares', [TitularController::class, 'index'])->name('admin.titulares.index');
 
     Route::middleware('can:admin.catalogs')->group(function () {
@@ -88,6 +90,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::post('/admin/titulares', [TitularController::class, 'store'])->name('admin.titulares.store');
         Route::put('/admin/titulares/{titular}', [TitularController::class, 'update'])->name('admin.titulares.update');
+
+        Route::post('/admin/tipos-correspondencia', [TipoCorrespondenciaController::class, 'store'])->name('admin.tipos-correspondencia.store');
+        Route::put('/admin/tipos-correspondencia/{tipo}', [TipoCorrespondenciaController::class, 'update'])->name('admin.tipos-correspondencia.update');
+        Route::delete('/admin/tipos-correspondencia/{tipo}', [TipoCorrespondenciaController::class, 'destroy'])->name('admin.tipos-correspondencia.destroy');
     });
 
     Route::middleware('can:admin.users')->group(function () {

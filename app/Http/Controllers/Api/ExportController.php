@@ -26,11 +26,11 @@ class ExportController extends Controller
 
         return $this->csv(
             'documentos-'.now()->format('Ymd-His').'.csv',
-            ['Folio', 'Fecha', , 'Tipo de correspondencia', 'Remitente', 'Asunto', 'Estado', 'Area', 'Registrado por'],
+            ['Folio', 'Fecha', 'Tipo de correspondencia', 'Remitente', 'Asunto', 'Estado', 'Area', 'Registrado por'],
             $documentos->map(fn ($d) => [
                 $d->folio,
                 optional($d->fecha_documento)->format('d/m/Y'),
-                $d->tipo_correspondencia?->value,
+                $d->tipo_correspondencia,
                 $d->remitente,
                 $d->asunto,
                 $d->estado?->value,
