@@ -33,7 +33,7 @@ class DocumentFactory extends Factory
             'resumen' => fake()->paragraph(),
             'observaciones' => null,
             'anexos' => null,
-            'canal_recepcion' => 'presencial',
+            'canal_recepcion' => 'correo',
             'prioridad' => 'normal',
             'plazo' => null,
             'estado' => EstadoDocumento::Registrado,

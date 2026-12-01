@@ -22,7 +22,7 @@ const form = reactive({
     resumen: '',
     observaciones: '',
     anexos: '',
-    canal_recepcion: 'presencial',
+    canal_recepcion: 'correo',
     prioridad: 'normal',
     area_id: '',
     datos_extra: '',

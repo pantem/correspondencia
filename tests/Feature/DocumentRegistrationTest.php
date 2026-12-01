@@ -52,7 +52,7 @@ class DocumentRegistrationTest extends TestCase
             'dependencia' => 'Secretaría',
             'cargo_remitente' => 'Coordinador',
             'asunto' => 'Solicitud de informe anual',
-            'canal_recepcion' => 'presencial',
+            'canal_recepcion' => 'correo',
             'prioridad' => 'urgente',
         ], $overrides);
     }
