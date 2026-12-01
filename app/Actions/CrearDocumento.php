@@ -27,6 +27,7 @@ class CrearDocumento
             $anio = now()->year;
 
             $datos['anio'] = $anio;
+            $datos['sentido'] = $datos['sentido'] ?? 'recibida';
             $datos['folio'] = $this->folios->siguiente($anio);
             $datos['user_id'] = $usuario->id;
 
