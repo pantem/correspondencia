@@ -17,6 +17,8 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'activo' => $this->activo,
+            'area_id' => $this->area_id,
+            'area' => new AreaResource($this->whenLoaded('area')),
             'roles' => RoleResource::collection($this->whenLoaded('roles')),
             'permissions' => $this->permissionsList(),
             'created_at' => $this->created_at,

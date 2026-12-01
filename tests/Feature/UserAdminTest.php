@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Area;
 use App\Models\AuditLog;
 use App\Models\Role;
 use App\Models\User;
@@ -57,6 +58,30 @@ class UserAdminTest extends TestCase
         $this->assertDatabaseHas('users', ['email' => 'nuevo@correspondencia.test']);
 
         $this->assertNotNull(AuditLog::query()->where('accion', 'usuario.creado')->first());
+    }
+
+    public function test_admin_asigna_area_a_usuario(): void
+    {
+        $area = Area::factory()->create(['nombre' => 'Recursos Humanos']);
+        $oficialiaRoleId = Role::query()->where('slug', 'oficialia')->firstOrFail()->id;
+
+        Sanctum::actingAs($this->admin());
+
+        $this->postJson('/api/admin/users', [
+            'name' => 'Usuario Con Área',
+            'email' => 'conarea@correspondencia.test',
+            'password' => 'secret-password',
+            'password_confirmation' => 'secret-password',
+            'role_ids' => [$oficialiaRoleId],
+            'area_id' => $area->id,
+        ])->assertCreated()
+            ->assertJsonPath('data.area_id', $area->id)
+            ->assertJsonPath('data.area.nombre', 'Recursos Humanos');
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'conarea@correspondencia.test',
+            'area_id' => $area->id,
+        ]);
     }
 
     public function test_admin_desactiva_usuario(): void

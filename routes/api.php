@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Admin\AreaController;
 use App\Http\Controllers\Api\Admin\CargoController;
 use App\Http\Controllers\Api\Admin\PrioridadController;
 use App\Http\Controllers\Api\Admin\RazonSocialController;
+use App\Http\Controllers\Api\Admin\RoleController;
 use App\Http\Controllers\Api\Admin\TipoCorrespondenciaController;
 use App\Http\Controllers\Api\Admin\TitularController;
 use App\Http\Controllers\Api\Admin\UserController;
@@ -112,6 +113,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/admin/users', [UserController::class, 'index'])->name('admin.users.index');
         Route::post('/admin/users', [UserController::class, 'store'])->name('admin.users.store');
         Route::put('/admin/users/{user}', [UserController::class, 'update'])->name('admin.users.update');
+
+        Route::get('/admin/roles', [RoleController::class, 'index'])->name('admin.roles.index');
+        Route::post('/admin/roles', [RoleController::class, 'store'])->name('admin.roles.store');
+        Route::put('/admin/roles/{role}', [RoleController::class, 'update'])->name('admin.roles.update');
+        Route::delete('/admin/roles/{role}', [RoleController::class, 'destroy'])->name('admin.roles.destroy');
+        Route::get('/admin/permissions', [RoleController::class, 'permissions'])->name('admin.permissions.index');
     });
 
     Route::middleware('can:audit.view')->group(function () {

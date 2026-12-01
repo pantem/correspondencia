@@ -9,6 +9,7 @@ import AreasView from '../views/admin/AreasView.vue';
 import CargosView from '../views/admin/CargosView.vue';
 import TitularesView from '../views/admin/TitularesView.vue';
 import UsuariosView from '../views/admin/UsuariosView.vue';
+import RolesView from '../views/admin/RolesView.vue';
 import BitacoraView from '../views/BitacoraView.vue';
 import DashboardView from '../views/DashboardView.vue';
 
@@ -59,6 +60,12 @@ const router = createRouter({
             path: '/admin/usuarios',
             name: 'admin.usuarios',
             component: UsuariosView,
+            meta: { requiresAuth: true, permissions: ['admin.users'] },
+        },
+        {
+            path: '/admin/roles',
+            name: 'admin.roles',
+            component: RolesView,
             meta: { requiresAuth: true, permissions: ['admin.users'] },
         },
         {

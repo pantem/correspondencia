@@ -17,6 +17,7 @@ class RoleResource extends JsonResource
             'name' => $this->name,
             'slug' => $this->slug,
             'permissions' => PermissionResource::collection($this->whenLoaded('permissions')),
+            'users_count' => $this->whenCounted('users'),
         ];
     }
 }

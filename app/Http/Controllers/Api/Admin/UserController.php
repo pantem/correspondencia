@@ -22,7 +22,7 @@ class UserController extends Controller
     {
         return UserResource::collection(
             User::query()
-                ->with('roles:id,name,slug')
+                ->with(['roles:id,name,slug', 'area:id,nombre,siglas'])
                 ->orderBy('name')
                 ->paginate(15)
                 ->withQueryString()
@@ -41,9 +41,10 @@ class UserController extends Controller
     {
         return UserResource::collection(
             User::query()
+                ->with('area:id,nombre,siglas')
                 ->where('activo', true)
                 ->orderBy('name')
-                ->get(['id', 'name', 'email', 'activo'])
+                ->get(['id', 'name', 'email', 'activo', 'area_id'])
         );
     }
 
@@ -54,6 +55,7 @@ class UserController extends Controller
             'email' => $request->string('email')->lower()->toString(),
             'password' => Hash::make($request->string('password')->toString()),
             'activo' => $request->boolean('activo', true),
+            'area_id' => $request->input('area_id') ?: null,
         ]);
 
         $user->roles()->sync($request->input('role_ids'));
@@ -61,7 +63,7 @@ class UserController extends Controller
         $this->auditoria->registrar($request->user(), 'usuario.creado', $user, null, $user->toArray(), $request);
 
         return response()->json([
-            'data' => new UserResource($user->load('roles:id,name,slug')),
+            'data' => new UserResource($user->load(['roles:id,name,slug', 'area:id,nombre,siglas'])),
         ], 201);
     }
 
@@ -92,6 +94,6 @@ class UserController extends Controller
 
         $this->auditoria->registrar($request->user(), 'usuario.actualizado', $user, $old, $user->toArray(), $request);
 
-        return new UserResource($user->fresh()->load('roles:id,name,slug'));
+        return new UserResource($user->fresh()->load(['roles:id,name,slug', 'area:id,nombre,siglas']));
     }
 }

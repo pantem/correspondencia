@@ -28,6 +28,7 @@ class TitularesToUsersSeeder extends Seeder
                     'name' => $titular->nombre,
                     'password' => 'password',
                     'activo' => true,
+                    'area_id' => $titular->area_id,
                 ],
             );
 

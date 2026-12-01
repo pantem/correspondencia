@@ -24,6 +24,7 @@ class StoreUserRequest extends FormRequest
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'role_ids' => ['required', 'array', 'min:1'],
             'role_ids.*' => ['integer', 'exists:roles,id'],
+            'area_id' => ['nullable', 'integer', 'exists:areas,id'],
             'activo' => ['sometimes', 'boolean'],
         ];
     }
