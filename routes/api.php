@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\Admin\AreaController;
 use App\Http\Controllers\Api\Admin\CargoController;
 use App\Http\Controllers\Api\Admin\PrioridadController;
+use App\Http\Controllers\Api\Admin\RazonSocialController;
 use App\Http\Controllers\Api\Admin\TipoCorrespondenciaController;
 use App\Http\Controllers\Api\Admin\TitularController;
 use App\Http\Controllers\Api\Admin\UserController;
@@ -79,6 +80,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/admin/areas', [AreaController::class, 'index'])->name('admin.areas.index');
     Route::get('/admin/cargos', [CargoController::class, 'index'])->name('admin.cargos.index');
+    Route::get('/admin/razones-sociales', [RazonSocialController::class, 'index'])->name('admin.razones-sociales.index');
     Route::get('/admin/prioridades', [PrioridadController::class, 'index'])->name('admin.prioridades.index');
     Route::get('/admin/tipos-correspondencia', [TipoCorrespondenciaController::class, 'index'])->name('admin.tipos-correspondencia.index');
     Route::get('/admin/titulares', [TitularController::class, 'index'])->name('admin.titulares.index');
@@ -86,6 +88,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('can:admin.catalogs')->group(function () {
         Route::post('/admin/areas', [AreaController::class, 'store'])->name('admin.areas.store');
         Route::put('/admin/areas/{area}', [AreaController::class, 'update'])->name('admin.areas.update');
+
+        Route::post('/admin/razones-sociales', [RazonSocialController::class, 'store'])->name('admin.razones-sociales.store');
+        Route::put('/admin/razones-sociales/{razonSocial}', [RazonSocialController::class, 'update'])->name('admin.razones-sociales.update');
+        Route::delete('/admin/razones-sociales/{razonSocial}', [RazonSocialController::class, 'destroy'])->name('admin.razones-sociales.destroy');
 
         Route::post('/admin/cargos', [CargoController::class, 'store'])->name('admin.cargos.store');
         Route::put('/admin/cargos/{cargo}', [CargoController::class, 'update'])->name('admin.cargos.update');

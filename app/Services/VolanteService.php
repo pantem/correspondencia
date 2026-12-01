@@ -27,7 +27,7 @@ class VolanteService
     public function generar(Turno $turno, User $usuario, ?Movimiento $movimiento = null, ?Request $request = null): Volante
     {
         $turno->loadMissing([
-            'document:id,folio,asunto,fecha_documento,fecha_recepcion,oficio_original,remitente,dependencia,observaciones,estado,prioridad,plazo,area_id,user_id,anio',
+            'document:id,folio,sentido,tipo_correspondencia,asunto,fecha_documento,fecha_recepcion,oficio_original,remitente,dependencia,cargo_remitente,resumen,observaciones,anexos,canal_recepcion,prioridad,plazo,estado,area_id,user_id,anio,datos_extra',
             'document.archivos',
             'document.area:id,nombre,siglas',
             'areaDestino:id,nombre,siglas',

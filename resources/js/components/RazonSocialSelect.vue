@@ -1,0 +1,120 @@
+<template>
+    <div class="relative">
+        <button
+            type="button"
+            class="mt-1 flex w-full items-center justify-between rounded border border-gray-300 px-3 py-2 text-sm"
+            @click="abierto = !abierto"
+        >
+            <span>{{ modelValue || 'Seleccionar...' }}</span>
+            <span class="text-gray-400">▾</span>
+        </button>
+
+        <div v-if="abierto" class="absolute z-20 mt-1 w-full rounded border bg-white shadow">
+            <ul class="max-h-48 overflow-auto py-1">
+                <li
+                    v-for="r in razones"
+                    :key="r.id"
+                    class="flex items-center justify-between px-3 py-1.5 text-sm hover:bg-gray-100"
+                >
+                    <button type="button" class="flex-1 text-left" @click="seleccionar(r.nombre)">
+                        {{ r.nombre }}
+                    </button>
+                    <button
+                        v-if="puedeEliminar"
+                        type="button"
+                        class="ml-2 text-red-500 hover:text-red-700"
+                        @click.stop="eliminar(r)"
+                    >
+                        ×
+                    </button>
+                </li>
+                <li v-if="!razones.length" class="px-3 py-1.5 text-sm text-gray-500">
+                    Sin opciones
+                </li>
+            </ul>
+
+            <div v-if="puedeCrear" class="flex gap-2 border-t p-2">
+                <input
+                    v-model="nuevo"
+                    type="text"
+                    class="flex-1 rounded border border-gray-300 px-2 py-1 text-sm"
+                    placeholder="Nueva razón social..."
+                    @keydown.enter.prevent="agregar"
+                />
+                <button
+                    type="button"
+                    :disabled="agregando || !nuevo.trim()"
+                    class="rounded bg-primary-600 px-3 py-1 text-sm text-white disabled:opacity-50"
+                    @click="agregar"
+                >
+                    {{ agregando ? '...' : 'Agregar' }}
+                </button>
+            </div>
+        </div>
+    </div>
+</template>
+
+<script setup>
+import { ref, onMounted, computed } from 'vue';
+import client from '../api/client';
+import { useAuthStore } from '../stores/auth';
+
+const props = defineProps({
+    modelValue: { type: String, default: '' },
+});
+const emit = defineEmits(['update:modelValue']);
+
+const auth = useAuthStore();
+const razones = ref([]);
+const nuevo = ref('');
+const agregando = ref(false);
+const abierto = ref(false);
+
+const puedeCrear = computed(() => auth.has('admin.catalogs'));
+const puedeEliminar = computed(() => auth.has('admin.catalogs'));
+
+async function cargar() {
+    const { data } = await client.get('/admin/razones-sociales');
+    razones.value = data.data ?? [];
+    if (!props.modelValue && razones.value.length) {
+        emit('update:modelValue', razones.value[0].nombre);
+    }
+}
+
+function seleccionar(nombre) {
+    emit('update:modelValue', nombre);
+    abierto.value = false;
+}
+
+async function agregar() {
+    const nombre = nuevo.value.trim();
+    if (!nombre) return;
+    agregando.value = true;
+    try {
+        const { data } = await client.post('/admin/razones-sociales', { nombre });
+        razones.value.push(data.data);
+        razones.value.sort((a, b) => a.nombre.localeCompare(b.nombre));
+        emit('update:modelValue', data.data.nombre);
+        nuevo.value = '';
+    } catch (err) {
+        alert(err.response?.data?.message || 'No se pudo agregar la razón social.');
+    } finally {
+        agregando.value = false;
+    }
+}
+
+async function eliminar(r) {
+    if (!confirm(`¿Eliminar "${r.nombre}"?`)) return;
+    try {
+        await client.delete('/admin/razones-sociales/' + r.id);
+        razones.value = razones.value.filter((x) => x.id !== r.id);
+        if (props.modelValue === r.nombre && razones.value.length) {
+            emit('update:modelValue', razones.value[0].nombre);
+        }
+    } catch (err) {
+        alert(err.response?.data?.message || 'No se pudo eliminar la razón social.');
+    }
+}
+
+onMounted(cargar);
+</script>

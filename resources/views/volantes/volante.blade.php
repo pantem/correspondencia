@@ -136,48 +136,124 @@
         </table>
 
         <table class="datos">
+            @if ($documento->tipo_correspondencia)
             <tr>
-                <td class="ancho">
-                    <span class="etiqueta">Remitente</span>
-                    @if ($documento->remitente) · {{ $documento->remitente }} @endif
-                    @if ($documento->dependencia) · {{ $documento->dependencia }} @endif
-                </td>
-                <td class="ancho">
-                    <span class="etiqueta">Recepción</span>
-                    {{ ($documento->fecha_recepcion ?? $documento->fecha_documento)?->format('d/m/Y') ?? '—' }}
-                    @if ($documento->oficio_original) · Oficio original: {{ $documento->oficio_original }} @endif
-                </td>
-            </tr>
-            <tr>
-                <td class="completo">
-                    <span class="etiqueta">Asunto</span>
-                    {{ $documento->asunto }}
-                </td>
-            </tr>
-            @if (! empty($documento->datos_extra['codigo_vivienda']) || ! empty($documento->datos_extra['modelo_atencion']) || ! empty($documento->datos_extra['nombre_razon_social']))
-            <tr>
-                <td class="ancho">
-                    <span class="etiqueta">Código de vivienda</span>
-                    {{ $documento->datos_extra['codigo_vivienda'] ?? '—' }}
-                </td>
-                <td class="ancho">
-                    <span class="etiqueta">Modelo de atención</span>
-                    {{ $documento->datos_extra['modelo_atencion'] ?? '—' }}
-                </td>
-            </tr>
-            <tr>
-                <td class="completo">
-                    <span class="etiqueta">Nombre o Razón Social</span>
-                    {{ $documento->datos_extra['nombre_razon_social'] ?? '—' }}
+                <td class="completo" colspan="2">
+                    <span class="etiqueta">Tipo de correspondencia</span>
+                    {{ $documento->tipo_correspondencia }}
                 </td>
             </tr>
             @endif
             <tr>
-                <td class="completo">
-                    <span class="etiqueta">Observaciones</span>
-                    {{ $documento->observaciones ?: '—' }}
+                <td class="completo" colspan="2">
+                    <span class="etiqueta">Fecha del documento</span>
+                    {{ $documento->fecha_documento?->format('d/m/Y') ?? '—' }}
                 </td>
             </tr>
+            @if ($documento->fecha_recepcion)
+            <tr>
+                <td class="completo" colspan="2">
+                    <span class="etiqueta">Fecha de recepción</span>
+                    {{ $documento->fecha_recepcion->format('d/m/Y') }}
+                </td>
+            </tr>
+            @endif
+            @if ($documento->oficio_original)
+            <tr>
+                <td class="completo" colspan="2">
+                    <span class="etiqueta">Oficio original</span>
+                    {{ $documento->oficio_original }}
+                </td>
+            </tr>
+            @endif
+            @if ($documento->remitente || $documento->dependencia || $documento->cargo_remitente)
+            <tr>
+                <td class="completo" colspan="2">
+                    <span class="etiqueta">Remitente</span>
+                    {{ $documento->remitente ?? '' }}
+                    @if ($documento->dependencia) · {{ $documento->dependencia }} @endif
+                    @if ($documento->cargo_remitente) · {{ $documento->cargo_remitente }} @endif
+                </td>
+            </tr>
+            @endif
+            @if ($documento->canal_recepcion)
+            <tr>
+                <td class="completo" colspan="2">
+                    <span class="etiqueta">Canal de recepción</span>
+                    {{ $documento->canal_recepcion }}
+                </td>
+            </tr>
+            @endif
+            @if ($documento->prioridad)
+            <tr>
+                <td class="completo" colspan="2">
+                    <span class="etiqueta">Prioridad</span>
+                    {{ $documento->prioridad }}
+                </td>
+            </tr>
+            @endif
+            @if ($documento->plazo)
+            <tr>
+                <td class="completo" colspan="2">
+                    <span class="etiqueta">Plazo</span>
+                    {{ $documento->plazo->format('d/m/Y') }}
+                </td>
+            </tr>
+            @endif
+            <tr>
+                <td class="completo" colspan="2">
+                    <span class="etiqueta">Asunto</span>
+                    {{ $documento->asunto }}
+                </td>
+            </tr>
+            @if ($documento->resumen)
+            <tr>
+                <td class="completo" colspan="2">
+                    <span class="etiqueta">Resumen</span>
+                    {{ $documento->resumen }}
+                </td>
+            </tr>
+            @endif
+            @if ($documento->observaciones)
+            <tr>
+                <td class="completo" colspan="2">
+                    <span class="etiqueta">Observaciones</span>
+                    {{ $documento->observaciones }}
+                </td>
+            </tr>
+            @endif
+            @if ($documento->anexos)
+            <tr>
+                <td class="completo" colspan="2">
+                    <span class="etiqueta">Anexos</span>
+                    {{ $documento->anexos }}
+                </td>
+            </tr>
+            @endif
+            @if (! empty($documento->datos_extra['codigo_vivienda']))
+            <tr>
+                <td class="completo" colspan="2">
+                    <span class="etiqueta">Código de vivienda</span>
+                    {{ $documento->datos_extra['codigo_vivienda'] }}
+                </td>
+            </tr>
+            @endif
+            @if (! empty($documento->datos_extra['modelo_atencion']))
+            <tr>
+                <td class="completo" colspan="2">
+                    <span class="etiqueta">Modelo de atención</span>
+                    {{ $documento->datos_extra['modelo_atencion'] }}
+                </td>
+            </tr>
+            @endif
+            @if (! empty($documento->datos_extra['nombre_razon_social']))
+            <tr>
+                <td class="completo" colspan="2">
+                    <span class="etiqueta">Nombre o Razón Social</span>
+                    {{ $documento->datos_extra['nombre_razon_social'] }}
+                </td>
+            </tr>
+            @endif
             <tr>
                 <td class="ancho">
                     <span class="etiqueta">Destinatario (área destino)</span>
@@ -190,13 +266,13 @@
                 </td>
             </tr>
             <tr>
-                <td class="completo">
+                <td class="completo" colspan="2">
                     <span class="etiqueta">Tipo de asignación</span>
                     {{ $turno->tipo_asignacion->value === 'atencion' ? 'Atención (requiere respuesta)' : 'Conocimiento (no exige respuesta)' }}
                 </td>
             </tr>
             <tr>
-                <td class="completo">
+                <td class="completo" colspan="2">
                     <span class="etiqueta">Instrucciones</span>
                     {{ $turno->instrucciones ?: '—' }}
                 </td>

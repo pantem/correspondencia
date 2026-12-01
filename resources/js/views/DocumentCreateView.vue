@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import client from '../api/client';
 import TipoCorrespondenciaSelect from '../components/TipoCorrespondenciaSelect.vue';
 import PrioridadSelect from '../components/PrioridadSelect.vue';
+import RazonSocialSelect from '../components/RazonSocialSelect.vue';
 
 const router = useRouter();
 
@@ -142,7 +143,7 @@ async function submit() {
                 </label>
                 <label class="text-sm font-medium sm:col-span-2">
                     Nombre o Razón Social
-                    <input v-model="form.nombre_razon_social" type="text" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+                    <RazonSocialSelect v-model="form.nombre_razon_social" />
                 </label>
                 <label class="text-sm font-medium sm:col-span-2">
                     Asunto *
