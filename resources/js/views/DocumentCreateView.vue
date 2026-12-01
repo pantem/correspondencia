@@ -128,7 +128,7 @@ async function submit() {
                     Cargo del remitente
                     <input v-model="form.cargo_remitente" type="text" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
                 </label>
-                <label class="text-sm font-medium sm:col-span-2">
+                <label class="text-sm font-medium">
                     Código de vivienda
                     <input v-model="form.codigo_vivienda" type="text" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
                 </label>
