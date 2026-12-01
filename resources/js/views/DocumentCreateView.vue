@@ -15,6 +15,9 @@ const form = reactive({
     remitente: '',
     dependencia: '',
     cargo_remitente: '',
+    codigo_vivienda: '',
+    modelo_atencion: '',
+    nombre_razon_social: '',
     asunto: '',
     resumen: '',
     observaciones: '',
@@ -51,21 +54,19 @@ async function submit() {
     if (!payload.remitente) delete payload.remitente;
     if (!payload.dependencia) delete payload.dependencia;
     if (!payload.cargo_remitente) delete payload.cargo_remitente;
+    delete payload.codigo_vivienda;
+    delete payload.modelo_atencion;
+    delete payload.nombre_razon_social;
+
+    const datosExtra = {};
+    if (form.codigo_vivienda?.trim()) datosExtra.codigo_vivienda = form.codigo_vivienda.trim();
+    if (form.modelo_atencion?.trim()) datosExtra.modelo_atencion = form.modelo_atencion.trim();
+    if (form.nombre_razon_social?.trim()) datosExtra.nombre_razon_social = form.nombre_razon_social.trim();
+    if (Object.keys(datosExtra).length) payload.datos_extra = datosExtra;
+    else delete payload.datos_extra;
     if (!payload.resumen) delete payload.resumen;
     if (!payload.observaciones) delete payload.observaciones;
     if (!payload.anexos) delete payload.anexos;
-
-    if (payload.datos_extra?.trim()) {
-        try {
-            payload.datos_extra = JSON.parse(payload.datos_extra);
-        } catch {
-            errores.value = { datos_extra: ['Debe ser JSON válido.'] };
-            cargando.value = false;
-            return;
-        }
-    } else {
-        delete payload.datos_extra;
-    }
 
     try {
         const { data } = await client.post('/documents', payload);
@@ -126,6 +127,22 @@ async function submit() {
                 <label class="text-sm font-medium">
                     Cargo del remitente
                     <input v-model="form.cargo_remitente" type="text" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+                </label>
+                <label class="text-sm font-medium sm:col-span-2">
+                    Código de vivienda
+                    <input v-model="form.codigo_vivienda" type="text" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+                </label>
+                <label class="text-sm font-medium">
+                    Modelo de atención
+                    <select v-model="form.modelo_atencion" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm">
+                        <option value="">Seleccione…</option>
+                        <option value="Multifamiliar">Multifamiliar</option>
+                        <option value="Unifamiliar">Unifamiliar</option>
+                    </select>
+                </label>
+                <label class="text-sm font-medium sm:col-span-2">
+                    Nombre o Razón Social
+                    <input v-model="form.nombre_razon_social" type="text" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
                 </label>
                 <label class="text-sm font-medium sm:col-span-2">
                     Asunto *

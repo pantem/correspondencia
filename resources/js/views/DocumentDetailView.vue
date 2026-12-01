@@ -569,7 +569,19 @@ function claseMovimiento(tipo) {
                         <dt class="text-gray-500">Anexos</dt>
                         <dd class="whitespace-pre-wrap">{{ doc.anexos || '—' }}</dd>
                     </div>
-                    <div v-if="doc.datos_extra" class="sm:col-span-2">
+                    <div v-if="doc.datos_extra?.codigo_vivienda">
+                        <dt class="text-gray-500">Código de vivienda</dt>
+                        <dd>{{ doc.datos_extra.codigo_vivienda }}</dd>
+                    </div>
+                    <div v-if="doc.datos_extra?.modelo_atencion">
+                        <dt class="text-gray-500">Modelo de atención</dt>
+                        <dd>{{ doc.datos_extra.modelo_atencion }}</dd>
+                    </div>
+                    <div v-if="doc.datos_extra?.nombre_razon_social">
+                        <dt class="text-gray-500">Nombre o Razón Social</dt>
+                        <dd>{{ doc.datos_extra.nombre_razon_social }}</dd>
+                    </div>
+                    <div v-if="doc.datos_extra && Object.keys(doc.datos_extra).some(k => !['codigo_vivienda','modelo_atencion','nombre_razon_social'].includes(k))" class="sm:col-span-2">
                         <dt class="text-gray-500">Datos especializados</dt>
                         <dd class="font-mono text-xs">{{ JSON.stringify(doc.datos_extra, null, 2) }}</dd>
                     </div>

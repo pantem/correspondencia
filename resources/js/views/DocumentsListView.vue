@@ -14,6 +14,7 @@ const filtros = reactive({
     asunto: route.query.asunto || '',
     remitente: route.query.remitente || '',
     oficio: route.query.oficio || '',
+    codigo_vivienda: route.query.codigo_vivienda || '',
     estado: route.query.estado || '',
     fecha_desde: route.query.fecha_desde || '',
     fecha_hasta: route.query.fecha_hasta || '',
@@ -130,6 +131,10 @@ function claseEstado(estado) {
             <label class="text-sm">
                 Número de Oficio
                 <input v-model="filtros.oficio" type="text" class="mt-1 w-full rounded border border-gray-300 px-3 py-1.5 text-sm" />
+            </label>
+            <label class="text-sm">
+                Código de vivienda
+                <input v-model="filtros.codigo_vivienda" type="text" class="mt-1 w-full rounded border border-gray-300 px-3 py-1.5 text-sm" />
             </label>
             <label class="text-sm">
                 Estado

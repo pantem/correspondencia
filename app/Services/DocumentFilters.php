@@ -26,6 +26,10 @@ class DocumentFilters
             $query->where('remitente', 'like', '%'.$request->string('remitente').'%');
         }
 
+        if ($request->filled('codigo_vivienda')) {
+            $query->where('datos_extra->codigo_vivienda', 'like', '%'.$request->string('codigo_vivienda').'%');
+        }
+
         if ($request->filled('oficio')) {
             $query->where('oficio_original', 'like', '%'.$request->string('oficio').'%');
         }

@@ -154,6 +154,24 @@
                     {{ $documento->asunto }}
                 </td>
             </tr>
+            @if (! empty($documento->datos_extra['codigo_vivienda']) || ! empty($documento->datos_extra['modelo_atencion']) || ! empty($documento->datos_extra['nombre_razon_social']))
+            <tr>
+                <td class="ancho">
+                    <span class="etiqueta">Código de vivienda</span>
+                    {{ $documento->datos_extra['codigo_vivienda'] ?? '—' }}
+                </td>
+                <td class="ancho">
+                    <span class="etiqueta">Modelo de atención</span>
+                    {{ $documento->datos_extra['modelo_atencion'] ?? '—' }}
+                </td>
+            </tr>
+            <tr>
+                <td class="completo">
+                    <span class="etiqueta">Nombre o Razón Social</span>
+                    {{ $documento->datos_extra['nombre_razon_social'] ?? '—' }}
+                </td>
+            </tr>
+            @endif
             <tr>
                 <td class="completo">
                     <span class="etiqueta">Observaciones</span>
