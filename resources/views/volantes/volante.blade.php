@@ -216,6 +216,22 @@
             · Estado del turno: {{ str_replace('_', ' ', $turno->estado->value) }}
         </div>
 
+        @if (! empty($archivosQr))
+        <div class="movimiento" style="margin-top:12px;">
+            <strong>Archivos digitalizados:</strong>
+            <table style="width:100%; margin-top:6px;">
+                <tr>
+                    @foreach ($archivosQr as $archivoQr)
+                    <td style="text-align:center; width:{{ 100 / count($archivosQr) }}%;">
+                        <img src="{{ $archivoQr['qrImagen'] }}" alt="QR" style="width:80px;height:80px;">
+                        <div style="font-size:8pt; margin-top:2px;">{{ $archivoQr['titulo'] }}</div>
+                    </td>
+                    @endforeach
+                </tr>
+            </table>
+        </div>
+        @endif
+
         <div class="pie">
             <div class="fila"><strong>Volante v{{ $version }}</strong> del turno #{{ $turno->id }} · Folio {{ $documento->folio }}-{{ $documento->anio }}</div>
             <div class="fila">Emitido por {{ $emitidoPor->name }} el {{ $emitidoAt->format('d/m/Y H:i') }}</div>

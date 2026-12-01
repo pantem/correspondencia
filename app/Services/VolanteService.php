@@ -28,6 +28,7 @@ class VolanteService
     {
         $turno->loadMissing([
             'document:id,folio,asunto,fecha_documento,fecha_recepcion,oficio_original,remitente,dependencia,observaciones,estado,prioridad,plazo,area_id,user_id,anio',
+            'document.archivos',
             'document.area:id,nombre,siglas',
             'areaDestino:id,nombre,siglas',
             'responsable:id,name',
@@ -49,6 +50,21 @@ class VolanteService
             margin: 4,
         ))->build();
 
+        $archivosQr = $turno->document->archivos->map(function ($archivo) use ($turno) {
+            $qrArchivo = (new Builder(
+                writer: new PngWriter,
+                data: route('documents.archivos.show', ['document' => $turno->document, 'archivo' => $archivo]),
+                errorCorrectionLevel: ErrorCorrectionLevel::Medium,
+                size: 90,
+                margin: 2,
+            ))->build();
+
+            return [
+                'titulo' => $archivo->original_name,
+                'qrImagen' => 'data:image/png;base64,'.base64_encode($qrArchivo->getString()),
+            ];
+        })->all();
+
         $html = view('volantes.volante', [
             'turno' => $turno,
             'documento' => $turno->document,
@@ -58,6 +74,7 @@ class VolanteService
             'emitidoPor' => $usuario,
             'emitidoAt' => now(),
             'qrImagen' => 'data:image/png;base64,'.base64_encode($qr->getString()),
+            'archivosQr' => $archivosQr,
         ])->render();
 
         $contenido = Pdf::loadHtml($html)->setPaper('letter')->output();
