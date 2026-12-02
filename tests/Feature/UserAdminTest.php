@@ -84,6 +84,19 @@ class UserAdminTest extends TestCase
         ]);
     }
 
+    public function test_catalogo_usuarios_expone_el_area_para_filtrado(): void
+    {
+        $area = Area::factory()->create();
+
+        User::factory()->create(['name' => 'Usuario Adscrito', 'area_id' => $area->id]);
+
+        Sanctum::actingAs($this->oficialia());
+
+        $this->getJson('/api/catalogos/usuarios')
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'Usuario Adscrito', 'area_id' => $area->id]);
+    }
+
     public function test_admin_desactiva_usuario(): void
     {
         $user = User::factory()->create();

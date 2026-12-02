@@ -97,6 +97,14 @@ async function cargarCatalogos() {
     }
 }
 
+function responsablesDeArea(areaId) {
+    if (!areaId) {
+        return [];
+    }
+
+    return usuarios.value.filter((usuario) => Number(usuario.area_id) === Number(areaId));
+}
+
 async function cargarVolantes() {
     try {
         const { data } = await client.get(`/documents/${props.folio}/volantes`);
@@ -123,7 +131,7 @@ onMounted(() => {
     cargarTurnos();
     cargarVolantes();
     cargarHistorial();
-    if (auth.has('documents.turn')) {
+    if (auth.has('documents.turn') || auth.has('turns.update')) {
         cargarCatalogos();
     }
 });
@@ -724,7 +732,11 @@ function claseMovimiento(tipo) {
                 >
                     <label class="text-sm font-medium">
                         Área *
-                        <select v-model="fila.area_id" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm">
+                        <select
+                            v-model="fila.area_id"
+                            class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"
+                            @change="fila.responsable_id = ''"
+                        >
                             <option value="" disabled>Seleccione…</option>
                             <option v-for="a in areas" :key="a.id" :value="a.id">{{ a.nombre }}</option>
                         </select>
@@ -738,9 +750,13 @@ function claseMovimiento(tipo) {
                     </label>
                     <label class="text-sm font-medium">
                         Responsable
-                        <select v-model="fila.responsable_id" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm">
-                            <option value="">Sin asignar</option>
-                            <option v-for="u in usuarios" :key="u.id" :value="u.id">{{ u.name }}</option>
+                        <select
+                            v-model="fila.responsable_id"
+                            :disabled="!fila.area_id"
+                            class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-100"
+                        >
+                            <option value="">{{ fila.area_id ? 'Sin asignar' : 'Seleccione un área' }}</option>
+                            <option v-for="u in responsablesDeArea(fila.area_id)" :key="u.id" :value="u.id">{{ u.name }}</option>
                         </select>
                     </label>
                     <label class="text-sm font-medium">
@@ -885,7 +901,11 @@ function claseMovimiento(tipo) {
                 <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
                     <label class="text-sm font-medium">
                         Área *
-                        <select v-model="correccion.area_destino_id" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm">
+                        <select
+                            v-model="correccion.area_destino_id"
+                            class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"
+                            @change="correccion.responsable_id = ''"
+                        >
                             <option value="" disabled>Seleccione…</option>
                             <option v-for="a in areas" :key="a.id" :value="a.id">{{ a.nombre }}</option>
                         </select>
@@ -899,9 +919,13 @@ function claseMovimiento(tipo) {
                     </label>
                     <label class="text-sm font-medium">
                         Responsable
-                        <select v-model="correccion.responsable_id" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm">
-                            <option value="">Sin asignar</option>
-                            <option v-for="u in usuarios" :key="u.id" :value="u.id">{{ u.name }}</option>
+                        <select
+                            v-model="correccion.responsable_id"
+                            :disabled="!correccion.area_destino_id"
+                            class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-100"
+                        >
+                            <option value="">{{ correccion.area_destino_id ? 'Sin asignar' : 'Seleccione un área' }}</option>
+                            <option v-for="u in responsablesDeArea(correccion.area_destino_id)" :key="u.id" :value="u.id">{{ u.name }}</option>
                         </select>
                     </label>
                     <label class="text-sm font-medium">
