@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\OrigenVolante;
+use App\Models\Document;
 use App\Models\Movimiento;
 use App\Models\Turno;
 use App\Models\User;
@@ -103,5 +104,47 @@ class VolanteService
         );
 
         return $volante;
+    }
+
+    /**
+     * Genera el PDF de un volante general con todos los turnos del documento,
+     * los más recientes al inicio y marcando los pendientes de atención. Es una
+     * vista adicional que no sustituye los volantes por turno (RF-35).
+     */
+    public function generarGeneral(Document $document, User $usuario, ?Request $request = null): string
+    {
+        $document->load([
+            'area:id,nombre,siglas',
+            'turnos' => fn ($query) => $query
+                ->with(['areaDestino:id,nombre,siglas', 'responsable:id,name', 'turnadoPor:id,name'])
+                ->latest('id'),
+        ]);
+
+        $qr = (new Builder(
+            writer: new PngWriter,
+            data: url('/documentos/'.$document->folio),
+            errorCorrectionLevel: ErrorCorrectionLevel::Medium,
+            size: 130,
+            margin: 4,
+        ))->build();
+
+        $html = view('volantes.volante-general', [
+            'documento' => $document,
+            'turnos' => $document->turnos,
+            'emitidoPor' => $usuario,
+            'emitidoAt' => now(),
+            'qrImagen' => 'data:image/png;base64,'.base64_encode($qr->getString()),
+        ])->render();
+
+        $this->auditoria->registrar(
+            $usuario,
+            'volante.general.emitido',
+            $document,
+            null,
+            ['turnos' => $document->turnos->count()],
+            $request,
+        );
+
+        return Pdf::loadHtml($html)->setPaper('letter')->output();
     }
 }

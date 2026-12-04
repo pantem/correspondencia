@@ -27,6 +27,7 @@ const errorTurno = ref('');
 
 const volantes = ref([]);
 const volanteGenerando = ref(false);
+const volanteGeneralGenerando = ref(false);
 const historial = ref([]);
 const cargandoHistorial = ref(false);
 const acuseInputs = ref({});
@@ -324,6 +325,18 @@ async function abrirVolantePdf(volanteId) {
         await abrirEnNuevaVentana(`/volantes/${volanteId}/pdf`);
     } catch (err) {
         error.value = err.response?.data?.message || 'No se pudo abrir el volante.';
+    }
+}
+
+async function abrirVolanteGeneral() {
+    volanteGeneralGenerando.value = true;
+    errorTurno.value = '';
+    try {
+        await abrirEnNuevaVentana(`/documents/${props.folio}/volantes/general/pdf`);
+    } catch (err) {
+        errorTurno.value = err.response?.data?.message || 'No se pudo generar el volante general.';
+    } finally {
+        volanteGeneralGenerando.value = false;
     }
 }
 
@@ -712,14 +725,24 @@ function claseMovimiento(tipo) {
         <section v-if="doc" class="mt-4 rounded-lg border bg-white p-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="font-semibold">Turnos <span class="text-sm font-normal text-gray-500">({{ turnos.length }})</span></h2>
-                <button
-                    v-if="auth.has('documents.turn') && !mostrarFormTurno"
-                    type="button"
-                    class="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
-                    @click="abrirFormTurno"
-                >
-                    Turnar documento
-                </button>
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        class="rounded border px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                        :disabled="volanteGeneralGenerando"
+                        @click="abrirVolanteGeneral"
+                    >
+                        {{ volanteGeneralGenerando ? 'Generando…' : 'Volante general' }}
+                    </button>
+                    <button
+                        v-if="auth.has('documents.turn') && !mostrarFormTurno"
+                        type="button"
+                        class="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
+                        @click="abrirFormTurno"
+                    >
+                        Turnar documento
+                    </button>
+                </div>
             </div>
 
             <div v-if="mostrarFormTurno" class="mt-4 rounded border border-primary-100 bg-primary-50/50 p-4">

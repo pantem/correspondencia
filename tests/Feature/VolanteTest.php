@@ -221,4 +221,33 @@ class VolanteTest extends TestCase
         $this->getJson('/api/volantes/'.$volante->id)->assertForbidden();
         $this->getJson('/api/turnos/'.$turnoId.'/volantes')->assertForbidden();
     }
+
+    public function test_volante_general_no_sustituye_los_volantes_por_turno(): void
+    {
+        Sanctum::actingAs($this->oficialia());
+
+        $folio = $this->crearDocumento();
+        $this->turnar($folio);
+        $this->turnar($folio, ['tipo_asignacion' => 'conocimiento']);
+
+        $response = $this->get('/api/documents/'.$folio.'/volantes/general/pdf')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+        $this->assertSame(2, Volante::count());
+        $this->assertDatabaseHas('audit_logs', ['accion' => 'volante.general.emitido']);
+    }
+
+    public function test_volante_general_requiere_documents_view(): void
+    {
+        Sanctum::actingAs($this->oficialia());
+
+        $folio = $this->crearDocumento();
+        $this->turnar($folio);
+
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->get('/api/documents/'.$folio.'/volantes/general/pdf')->assertForbidden();
+    }
 }

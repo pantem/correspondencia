@@ -11,6 +11,7 @@ use App\Services\VolanteService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -60,6 +61,22 @@ class VolanteController extends Controller
         return (new VolanteResource(
             $volante->load(['emisor:id,name', 'turno.areaDestino:id,nombre,siglas', 'turno.document:id,folio,asunto'])
         ))->response()->setStatusCode(201);
+    }
+
+    /**
+     * Volante general con todos los turnos del documento, más recientes al
+     * inicio. Es una vista adicional que no sustituye los volantes por turno.
+     */
+    public function general(Request $request, Document $document): Response
+    {
+        $this->authorize('documents.view');
+
+        $pdf = $this->volantes->generarGeneral($document, $request->user(), $request);
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="volante-general-'.$document->folio.'.pdf"',
+        ]);
     }
 
     /**

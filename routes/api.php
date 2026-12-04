@@ -39,6 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Volantes de un documento o turno (RF-30, RF-35, RF-38).
     Route::get('/documents/{document}/volantes', [VolanteController::class, 'documento'])->name('documents.volantes.index');
+    Route::get('/documents/{document}/volantes/general/pdf', [VolanteController::class, 'general'])->name('documents.volantes.general');
     Route::get('/turnos/{turno}/volantes', [VolanteController::class, 'turno'])->name('turnos.volantes.index');
     Route::middleware('can:turns.update')->group(function () {
         Route::post('/turnos/{turno}/volantes', [VolanteController::class, 'store'])->name('turnos.volantes.store');
