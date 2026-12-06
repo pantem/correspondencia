@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\OrigenVolante;
 use App\Models\Area;
+use App\Models\Document;
 use App\Models\Movimiento;
 use App\Models\Role;
+use App\Models\Turno;
 use App\Models\User;
 use App\Models\Volante;
 use Database\Seeders\RolePermissionSeeder;
@@ -249,5 +252,114 @@ class VolanteTest extends TestCase
         Sanctum::actingAs(User::factory()->create());
 
         $this->get('/api/documents/'.$folio.'/volantes/general/pdf')->assertForbidden();
+    }
+
+    public function test_volante_turno_renderiza_nuevo_formato_institucional_y_campos_extra(): void
+    {
+        $usuario = $this->oficialia();
+        Sanctum::actingAs($usuario);
+
+        $folio = $this->postJson('/api/documents', [
+            'tipo_correspondencia' => 'oficio',
+            'fecha_documento' => '2026-10-29',
+            'fecha_recepcion' => '2026-10-29',
+            'oficio_original' => 'INVI-099/2026',
+            'remitente' => 'FRANCISCO JAVIER ANAYA ESTRELLA',
+            'cargo_remitente' => 'DIRECTOR DE OBRA',
+            'asunto' => 'Retiro de responsiva estructural',
+            'resumen' => 'Resumen del oficio recibido.',
+            'observaciones' => 'Atender con prioridad',
+            'anexos' => 'Cédula profesional',
+            'datos_extra' => [
+                'codigo_vivienda' => 'VIV-107',
+                'modelo_atencion' => 'Multifamiliar',
+                'nombre_razon_social' => 'Condominio Amsterdam 107',
+            ],
+        ])->assertCreated()->json('data.folio');
+
+        $area = Area::factory()->create(['nombre' => 'Dirección de Proyectos', 'siglas' => 'DPPVS']);
+        $turnoId = $this->turnar($folio, ['area_id' => $area->id]);
+
+        $volante = Volante::where('turno_id', $turnoId)->firstOrFail();
+        $this->assertStringStartsWith('%PDF', Storage::disk(config('filesystems.default'))->get($volante->path));
+
+        $documento = Document::where('folio', $folio)->firstOrFail();
+        $turno = Turno::with(['areaDestino', 'responsable', 'turnadoPor'])->findOrFail($turnoId);
+
+        $html = view('volantes.volante', [
+            'turno' => $turno,
+            'documento' => $documento,
+            'folioFormateado' => str_replace('-', ' / ', $documento->folio),
+            'movimiento' => $turno->movimientos()->latest('id')->first(),
+            'origen' => OrigenVolante::RecepcionInicial,
+            'version' => 1,
+            'emitidoPor' => $usuario,
+            'emitidoAt' => now(),
+            'qrImagen' => 'data:image/png;base64,iVBORw0KGgo=',
+            'archivosQr' => [],
+            'logos' => ['cdmx' => 'cdmx.webp', 'margarita' => 'margarita.png', 'mascota' => 'mascota.png'],
+        ])->render();
+
+        $this->assertStringContainsString('SECRETARÍA DE VIVIENDA', $html);
+        $this->assertStringContainsString('DIRECCIÓN GENERAL DE LA COMISIÓN PARA LA', $html);
+        $this->assertStringContainsString('VOLANTE DE TURNO:', $html);
+        $this->assertStringContainsString(str_replace('-', ' / ', $folio), $html);
+        $this->assertStringContainsString('FOLIO VENTANILLA', $html);
+        $this->assertStringContainsString('FOLIO INVI', $html);
+        $this->assertStringContainsString('INVI-099/2026', $html);
+        $this->assertStringContainsString('DPPVS', $html);
+        $this->assertStringContainsString('Atender con prioridad', $html);
+        $this->assertStringContainsString('VIV-107', $html);
+        $this->assertStringContainsString('Multifamiliar', $html);
+        $this->assertStringContainsString('Condominio Amsterdam 107', $html);
+        $this->assertStringContainsString('Tlaxcoaque No. 8', $html);
+        $this->assertStringNotContainsString('Tacubaya No. 8', $html);
+        $this->assertStringNotContainsString('2026 | MARGARITA MAZA | 2026', $html);
+        $this->assertStringNotContainsString('Turnos del documento', $html);
+    }
+
+    public function test_volante_general_renderiza_nuevo_formato_institucional_y_turnos(): void
+    {
+        $usuario = $this->oficialia();
+        Sanctum::actingAs($usuario);
+
+        $folio = $this->postJson('/api/documents', [
+            'tipo_correspondencia' => 'oficio',
+            'fecha_documento' => '2026-10-29',
+            'asunto' => 'Asunto general de prueba',
+            'observaciones' => 'Observación general',
+            'resumen' => 'Resumen general',
+            'anexos' => 'Anexo único',
+        ])->assertCreated()->json('data.folio');
+
+        $area = Area::factory()->create(['nombre' => 'Departamento Jurídico', 'siglas' => 'DJ']);
+        $this->turnar($folio, ['area_id' => $area->id]);
+
+        $response = $this->get('/api/documents/'.$folio.'/volantes/general/pdf')->assertOk();
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+
+        $documento = Document::where('folio', $folio)
+            ->with(['turnos' => fn ($q) => $q->with(['areaDestino', 'responsable', 'turnadoPor'])->latest('id')])
+            ->firstOrFail();
+
+        $html = view('volantes.volante-general', [
+            'documento' => $documento,
+            'folioFormateado' => str_replace('-', ' / ', $documento->folio),
+            'turnos' => $documento->turnos,
+            'emitidoPor' => $usuario,
+            'emitidoAt' => now(),
+            'qrImagen' => 'data:image/png;base64,iVBORw0KGgo=',
+            'logos' => ['cdmx' => 'cdmx.webp', 'margarita' => 'margarita.png', 'mascota' => 'mascota.png'],
+        ])->render();
+
+        $this->assertStringContainsString('VOLANTE GENERAL:', $html);
+        $this->assertStringContainsString(str_replace('-', ' / ', $folio), $html);
+        $this->assertStringContainsString('NO APLICA', $html);
+        $this->assertStringContainsString('Turnos del documento (1)', $html);
+        $this->assertStringContainsString('Departamento Jurídico', $html);
+        $this->assertStringContainsString('Observación general', $html);
+        $this->assertStringContainsString('Tlaxcoaque No. 8', $html);
+        $this->assertStringNotContainsString('Tacubaya No. 8', $html);
+        $this->assertStringNotContainsString('2026 | MARGARITA MAZA | 2026', $html);
     }
 }

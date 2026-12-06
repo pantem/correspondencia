@@ -43,39 +43,31 @@ class VolanteService
             ? OrigenVolante::RecepcionInicial
             : OrigenVolante::TurnadoInterno;
 
-        $qr = (new Builder(
-            writer: new PngWriter,
-            data: url('/documentos/'.$turno->document->folio),
-            errorCorrectionLevel: ErrorCorrectionLevel::Medium,
-            size: 130,
-            margin: 4,
-        ))->build();
+        $qrImagen = $this->generarQrBase64(url('/documentos/'.$turno->document->folio), 130, 4);
 
-        $archivosQr = $turno->document->archivos->map(function ($archivo) use ($turno) {
-            $qrArchivo = (new Builder(
-                writer: new PngWriter,
-                data: route('documents.archivos.show', ['document' => $turno->document, 'archivo' => $archivo]),
-                errorCorrectionLevel: ErrorCorrectionLevel::Medium,
-                size: 90,
-                margin: 2,
-            ))->build();
-
+        $archivosQr = $turno->document->archivos->map(function ($archivo) use ($turno): array {
             return [
                 'titulo' => $archivo->original_name,
-                'qrImagen' => 'data:image/png;base64,'.base64_encode($qrArchivo->getString()),
+                'qrImagen' => $this->generarQrBase64(
+                    route('documents.archivos.show', ['document' => $turno->document, 'archivo' => $archivo]),
+                    90,
+                    2,
+                ),
             ];
         })->all();
 
         $html = view('volantes.volante', [
             'turno' => $turno,
             'documento' => $turno->document,
+            'folioFormateado' => $this->formatearFolio($turno->document->folio),
             'movimiento' => $movimiento,
             'origen' => $origen,
             'version' => $version,
             'emitidoPor' => $usuario,
             'emitidoAt' => now(),
-            'qrImagen' => 'data:image/png;base64,'.base64_encode($qr->getString()),
+            'qrImagen' => $qrImagen,
             'archivosQr' => $archivosQr,
+            'logos' => $this->cargarLogos(),
         ])->render();
 
         $contenido = Pdf::loadHtml($html)->setPaper('letter')->output();
@@ -120,20 +112,16 @@ class VolanteService
                 ->latest('id'),
         ]);
 
-        $qr = (new Builder(
-            writer: new PngWriter,
-            data: url('/documentos/'.$document->folio),
-            errorCorrectionLevel: ErrorCorrectionLevel::Medium,
-            size: 130,
-            margin: 4,
-        ))->build();
+        $qrImagen = $this->generarQrBase64(url('/documentos/'.$document->folio), 130, 4);
 
         $html = view('volantes.volante-general', [
             'documento' => $document,
+            'folioFormateado' => $this->formatearFolio($document->folio),
             'turnos' => $document->turnos,
             'emitidoPor' => $usuario,
             'emitidoAt' => now(),
-            'qrImagen' => 'data:image/png;base64,'.base64_encode($qr->getString()),
+            'qrImagen' => $qrImagen,
+            'logos' => $this->cargarLogos(),
         ])->render();
 
         $this->auditoria->registrar(
@@ -146,5 +134,51 @@ class VolanteService
         );
 
         return Pdf::loadHtml($html)->setPaper('letter')->output();
+    }
+
+    private function generarQrBase64(string $data, int $size = 130, int $margin = 4): string
+    {
+        $qr = (new Builder(
+            writer: new PngWriter,
+            data: $data,
+            errorCorrectionLevel: ErrorCorrectionLevel::Medium,
+            size: $size,
+            margin: $margin,
+        ))->build();
+
+        return 'data:image/png;base64,'.base64_encode($qr->getString());
+    }
+
+    private function formatearFolio(string $folio): string
+    {
+        return str_replace('-', ' / ', $folio);
+    }
+
+    /**
+     * Carga los logotipos institucionales como data URIs para DomPDF.
+     *
+     * @return array{cdmx: string, margarita: string, mascota: string}
+     */
+    private function cargarLogos(): array
+    {
+        return [
+            'cdmx' => $this->imagenDataUri(public_path('images/logos/logo_cdmx_comision.webp'), 'image/webp'),
+            'margarita' => $this->imagenDataUri(public_path('images/logos/margarita_maza.png'), 'image/png'),
+            'mascota' => $this->imagenDataUri(public_path('images/logos/mascota_mundial.png'), 'image/png'),
+        ];
+    }
+
+    private function imagenDataUri(string $ruta, string $mime): string
+    {
+        if (! is_file($ruta)) {
+            return '';
+        }
+
+        $contenido = file_get_contents($ruta);
+        if ($contenido === false) {
+            return '';
+        }
+
+        return 'data:'.$mime.';base64,'.base64_encode($contenido);
     }
 }
