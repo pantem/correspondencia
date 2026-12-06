@@ -1,6 +1,6 @@
 <style>
     @page {
-        margin: 11mm 13mm 27mm 13mm;
+        margin: 66mm 13mm 27mm 13mm;
     }
 
     * {
@@ -16,6 +16,14 @@
 
     .guinda {
         color: #7d1836;
+    }
+
+    /* Encabezado institucional fijo en cada página */
+    .encabezado-fijo {
+        position: fixed;
+        top: -60mm;
+        left: 0;
+        right: 0;
     }
 
     /* Encabezado superior institucional */

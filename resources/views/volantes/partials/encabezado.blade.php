@@ -1,3 +1,4 @@
+<div class="encabezado-fijo">
 <table class="encabezado">
     <tr>
         <td style="width: 54%; vertical-align: top;">
@@ -46,3 +47,4 @@
         </tr>
     </tbody>
 </table>
+</div>
