@@ -162,7 +162,7 @@ class VolanteService
     private function cargarLogos(): array
     {
         return [
-            'cdmx' => $this->imagenDataUri(public_path('images/logos/logo_cdmx_comision.webp'), 'image/webp'),
+            'cdmx' => $this->imagenDataUri(public_path('images/logos/logo_cdmx_comision.png'), 'image/png'),
             'margarita' => $this->imagenDataUri(public_path('images/logos/margarita_maza.png'), 'image/png'),
             'mascota' => $this->imagenDataUri(public_path('images/logos/mascota_mundial.png'), 'image/png'),
         ];
