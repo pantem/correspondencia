@@ -30,6 +30,7 @@
         </td>
     </tr>
 </table>
+</div>
 
 <table class="resumen-folios">
     <thead>
@@ -47,4 +48,3 @@
         </tr>
     </tbody>
 </table>
-</div>

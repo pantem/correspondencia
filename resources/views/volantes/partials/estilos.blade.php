@@ -1,6 +1,6 @@
 <style>
     @page {
-        margin: 66mm 13mm 27mm 13mm;
+        margin: 50mm 13mm 27mm 13mm;
     }
 
     * {
@@ -21,7 +21,7 @@
     /* Encabezado institucional fijo en cada página */
     .encabezado-fijo {
         position: fixed;
-        top: -60mm;
+        top: -44mm;
         left: 0;
         right: 0;
     }
