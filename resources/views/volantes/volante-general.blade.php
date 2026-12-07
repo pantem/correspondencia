@@ -27,8 +27,6 @@
 
     @include('volantes.partials.resumen-anexos')
 
-    @include('volantes.partials.archivos-qr')
-
     <div class="titulo-seccion">
         Turnos del documento ({{ $turnos->count() }})
         <span class="conteo">· más recientes al inicio</span>
@@ -88,6 +86,8 @@
     </table>
 
     <div class="leyenda">✓ = turno pendiente de atención (pendiente o en trámite).</div>
+    
+    @include('volantes.partials.archivos-qr')
 
     <div class="emision-meta">
         Volante general · Emitido por {{ $emitidoPor->name }} el {{ $emitidoAt->format('d/m/Y H:i') }}
