@@ -307,6 +307,32 @@
         color: #7d1836;
     }
 
+    table.archivos-qr {
+        width: 100%;
+        margin-top: 6px;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+
+    table.archivos-qr td {
+        width: 25%;
+        text-align: center;
+        vertical-align: top;
+        padding: 4px;
+    }
+
+    table.archivos-qr img {
+        width: 75px;
+        height: 75px;
+    }
+
+    table.archivos-qr .archivo-titulo {
+        font-size: 7.5pt;
+        margin-top: 2px;
+        word-wrap: break-word;
+        word-break: break-word;
+    }
+
     .emision-meta {
         margin-top: 8px;
         font-size: 7pt;

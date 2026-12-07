@@ -27,6 +27,8 @@
 
     @include('volantes.partials.resumen-anexos')
 
+    @include('volantes.partials.archivos-qr')
+
     <div class="titulo-seccion">
         Turnos del documento ({{ $turnos->count() }})
         <span class="conteo">· más recientes al inicio</span>

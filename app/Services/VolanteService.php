@@ -107,12 +107,24 @@ class VolanteService
     {
         $document->load([
             'area:id,nombre,siglas',
+            'archivos',
             'turnos' => fn ($query) => $query
                 ->with(['areaDestino:id,nombre,siglas', 'responsable:id,name', 'turnadoPor:id,name'])
                 ->latest('id'),
         ]);
 
         $qrImagen = $this->generarQrBase64(url('/documentos/'.$document->folio), 130, 4);
+
+        $archivosQr = $document->archivos->map(function ($archivo) use ($document): array {
+            return [
+                'titulo' => $archivo->original_name,
+                'qrImagen' => $this->generarQrBase64(
+                    route('documents.archivos.show', ['document' => $document, 'archivo' => $archivo]),
+                    90,
+                    2,
+                ),
+            ];
+        })->all();
 
         $html = view('volantes.volante-general', [
             'documento' => $document,
@@ -121,6 +133,7 @@ class VolanteService
             'emitidoPor' => $usuario,
             'emitidoAt' => now(),
             'qrImagen' => $qrImagen,
+            'archivosQr' => $archivosQr,
             'logos' => $this->cargarLogos(),
         ])->render();
 

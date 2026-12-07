@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\Volante;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -332,6 +333,10 @@ class VolanteTest extends TestCase
             'anexos' => 'Anexo único',
         ])->assertCreated()->json('data.folio');
 
+        $this->post('/api/documents/'.$folio.'/archivos', [
+            'archivo' => UploadedFile::fake()->createWithContent('expediente.pdf', "%PDF-1.4\n%%EOF"),
+        ], ['Accept' => 'application/json'])->assertCreated();
+
         $area = Area::factory()->create(['nombre' => 'Departamento Jurídico', 'siglas' => 'DJ']);
         $this->turnar($folio, ['area_id' => $area->id]);
 
@@ -349,12 +354,17 @@ class VolanteTest extends TestCase
             'emitidoPor' => $usuario,
             'emitidoAt' => now(),
             'qrImagen' => 'data:image/png;base64,iVBORw0KGgo=',
+            'archivosQr' => [
+                ['titulo' => 'expediente.pdf', 'qrImagen' => 'data:image/png;base64,iVBORw0KGgo='],
+            ],
             'logos' => ['cdmx' => 'cdmx.webp', 'margarita' => 'margarita.png', 'mascota' => 'mascota.png'],
         ])->render();
 
         $this->assertStringContainsString('VOLANTE GENERAL:', $html);
         $this->assertStringContainsString(str_replace('-', ' / ', $folio), $html);
         $this->assertStringContainsString('NO APLICA', $html);
+        $this->assertStringContainsString('Archivos digitalizados:', $html);
+        $this->assertStringContainsString('expediente.pdf', $html);
         $this->assertStringContainsString('Turnos del documento (1)', $html);
         $this->assertStringContainsString('Departamento Jurídico', $html);
         $this->assertStringContainsString('Observación general', $html);

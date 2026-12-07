@@ -56,21 +56,7 @@
         · Estado del turno: {{ ucfirst(str_replace('_', ' ', $turno->estado->value)) }}
     </div>
 
-    @if (! empty($archivosQr))
-    <div class="movimiento" style="margin-top: 8px;">
-        <strong>Archivos digitalizados:</strong>
-        <table style="width: 100%; margin-top: 6px; border-collapse: collapse;">
-            <tr>
-                @foreach ($archivosQr as $archivoQr)
-                <td style="text-align: center; width: {{ 100 / count($archivosQr) }}%;">
-                    <img src="{{ $archivoQr['qrImagen'] }}" alt="QR" style="width: 75px; height: 75px;">
-                    <div style="font-size: 7.5pt; margin-top: 2px;">{{ $archivoQr['titulo'] }}</div>
-                </td>
-                @endforeach
-            </tr>
-        </table>
-    </div>
-    @endif
+    @include('volantes.partials.archivos-qr')
 
     <div class="emision-meta">
         Volante v{{ $version }} del turno #{{ $turno->id }} · Emitido por {{ $emitidoPor->name }} el {{ $emitidoAt->format('d/m/Y H:i') }}
