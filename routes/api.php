@@ -65,6 +65,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/movimientos/{movimiento}/resolucion', [MovimientoController::class, 'subirResolucion'])->middleware('can:documents.upload')->name('movimientos.resolucion.store');
 
     Route::middleware('can:documents.turn')->group(function () {
+        Route::get('/documents/{document}/areas-turnado', [TurnoController::class, 'areasTurnadoDocumento'])->name('documents.areas-turnado.index');
         Route::post('/documents/{document}/turnos', [TurnoController::class, 'store'])->name('documents.turnos.store');
     });
 
@@ -74,6 +75,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/turnos/{turno}/seguimiento', [TurnoController::class, 'seguimiento'])->middleware('can:turns.respond')->name('turnos.seguimiento');
     Route::post('/turnos/{turno}/resolver', [TurnoController::class, 'resolver'])->middleware('can:turns.respond')->name('turnos.resolver');
     Route::middleware('can:turns.update')->group(function () {
+        Route::get('/turnos/{turno}/areas-turnado', [TurnoController::class, 'areasTurnadoTurno'])->name('turnos.areas-turnado.index');
         Route::put('/turnos/{turno}', [TurnoController::class, 'update'])->name('turnos.update');
         Route::post('/turnos/{turno}/cancelar', [TurnoController::class, 'cancelar'])->name('turnos.cancelar');
     });

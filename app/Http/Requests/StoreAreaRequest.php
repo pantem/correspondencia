@@ -21,6 +21,7 @@ class StoreAreaRequest extends FormRequest
         return [
             'nombre' => ['required', 'string', 'max:255', Rule::unique('areas')],
             'siglas' => ['nullable', 'string', 'max:20'],
+            'parent_id' => ['nullable', 'integer', 'exists:areas,id'],
             'activo' => ['sometimes', 'boolean'],
         ];
     }

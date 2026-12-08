@@ -14,6 +14,7 @@ const router = useRouter();
 const doc = ref(null);
 const turnos = ref([]);
 const areas = ref([]);
+const areasCorreccion = ref([]);
 const usuarios = ref([]);
 const error = ref('');
 const editando = ref(false);
@@ -85,17 +86,26 @@ async function cargarTurnos() {
     }
 }
 
-async function cargarCatalogos() {
+async function cargarUsuarios() {
     try {
-        const [areaRes, userRes] = await Promise.all([
-            client.get('/admin/areas'),
-            client.get('/catalogos/usuarios'),
-        ]);
-        areas.value = areaRes.data.data;
-        usuarios.value = userRes.data.data;
+        const { data } = await client.get('/catalogos/usuarios');
+        usuarios.value = data.data;
     } catch {
         // Los selects se poblarán en el próximo intento.
     }
+}
+
+async function cargarAreasTurnado() {
+    try {
+        const { data } = await client.get(`/documents/${props.folio}/areas-turnado`);
+        areas.value = data.data;
+    } catch {
+        areas.value = [];
+    }
+}
+
+function nombreArea(area) {
+    return area.parent_id ? `↳ ${area.nombre}` : area.nombre;
 }
 
 function responsablesDeArea(areaId) {
@@ -132,8 +142,11 @@ onMounted(() => {
     cargarTurnos();
     cargarVolantes();
     cargarHistorial();
+    if (auth.has('documents.turn')) {
+        cargarAreasTurnado();
+    }
     if (auth.has('documents.turn') || auth.has('turns.update')) {
-        cargarCatalogos();
+        cargarUsuarios();
     }
 });
 
@@ -141,6 +154,7 @@ function abrirFormTurno() {
     formTurno.value = [{ area_id: '', tipo_asignacion: 'atencion', instrucciones: '', responsable_id: '' }];
     errorTurno.value = '';
     mostrarFormTurno.value = true;
+    cargarAreasTurnado();
 }
 
 function agregarFilaTurno() {
@@ -398,7 +412,7 @@ async function subirResolucionMovimiento(movimientoId, event) {
     }
 }
 
-function abrirCorreccion(turno) {
+async function abrirCorreccion(turno) {
     correccion.abierta = true;
     correccion.area_destino_id = turno.area_destino?.id || '';
     correccion.responsable_id = turno.responsable?.id || '';
@@ -406,6 +420,14 @@ function abrirCorreccion(turno) {
     correccion.instrucciones = turno.instrucciones || '';
     accion.value = { turnoId: turno.id, tipo: 'corregir', notas: '', responsable_id: '' };
     errorTurno.value = '';
+    areasCorreccion.value = turno.area_destino ? [turno.area_destino] : [];
+
+    try {
+        const { data } = await client.get(`/turnos/${turno.id}/areas-turnado`);
+        areasCorreccion.value = data.data;
+    } catch {
+        // Se conserva el área actual como única opción disponible.
+    }
 }
 
 async function guardarCorreccion() {
@@ -747,6 +769,13 @@ function claseMovimiento(tipo) {
 
             <div v-if="mostrarFormTurno" class="mt-4 rounded border border-primary-100 bg-primary-50/50 p-4">
                 <h3 class="text-sm font-semibold">Nuevo turnado (una o varias áreas)</h3>
+                <p class="mt-1 text-xs text-gray-500">
+                    Solo se muestran las áreas de tu rama jerárquica; las áreas raíz pueden turnar a cualquier dirección.
+                </p>
+
+                <p v-if="!areas.length" class="mt-3 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                    No hay áreas disponibles para tu rama. Verifica que tengas un turno activo en este documento.
+                </p>
 
                 <div
                     v-for="(fila, index) in formTurno"
@@ -761,7 +790,7 @@ function claseMovimiento(tipo) {
                             @change="fila.responsable_id = ''"
                         >
                             <option value="" disabled>Seleccione…</option>
-                            <option v-for="a in areas" :key="a.id" :value="a.id">{{ a.nombre }}</option>
+                            <option v-for="a in areas" :key="a.id" :value="a.id">{{ nombreArea(a) }}</option>
                         </select>
                     </label>
                     <label class="text-sm font-medium">
@@ -919,7 +948,7 @@ function claseMovimiento(tipo) {
                     Corregir destinatario · turno #{{ accion.turnoId }}
                 </h3>
                 <p class="mt-1 text-xs text-gray-600">
-                    Solo se permite en turnos pendientes. Se registrará un movimiento de corrección, auditoría y una nueva versión del volante.
+                    Solo se permite en turnos pendientes y dentro de la misma rama jerárquica. Se registrará un movimiento de corrección, auditoría y una nueva versión del volante.
                 </p>
                 <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
                     <label class="text-sm font-medium">
@@ -930,7 +959,7 @@ function claseMovimiento(tipo) {
                             @change="correccion.responsable_id = ''"
                         >
                             <option value="" disabled>Seleccione…</option>
-                            <option v-for="a in areas" :key="a.id" :value="a.id">{{ a.nombre }}</option>
+                            <option v-for="a in areasCorreccion" :key="a.id" :value="a.id">{{ nombreArea(a) }}</option>
                         </select>
                     </label>
                     <label class="text-sm font-medium">

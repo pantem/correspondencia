@@ -9,6 +9,7 @@ use App\Models\Document;
 use App\Models\Turno;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\JerarquiaAreas;
 use App\Services\VolanteService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -21,6 +22,7 @@ class TurnarDocumento
     public function __construct(
         private AuditService $auditoria,
         private VolanteService $volantes,
+        private JerarquiaAreas $jerarquia,
     ) {}
 
     /**
@@ -34,14 +36,9 @@ class TurnarDocumento
     public function handle(Document $documento, array $turnos, User $usuario, ?Request $request = null): Collection
     {
         $esOficialia = $usuario->hasPermission('documents.create');
+        $turnoOrigen = $esOficialia ? null : $this->jerarquia->turnoOrigen($documento, $usuario);
 
         if (! $esOficialia) {
-            $turnoOrigen = $documento->turnos()
-                ->where('responsable_id', $usuario->id)
-                ->whereIn('estado', [EstadoTurno::Pendiente->value, EstadoTurno::EnTramite->value])
-                ->latest('id')
-                ->first();
-
             abort_unless(
                 $turnoOrigen !== null,
                 403,
@@ -49,13 +46,14 @@ class TurnarDocumento
             );
         }
 
-        $creados = DB::transaction(function () use ($documento, $turnos, $usuario, $request, $esOficialia): Collection {
+        foreach ($turnos as $datos) {
+            if (! $this->jerarquia->puedeTurnar($usuario, (int) $datos['area_id'], $turnoOrigen?->area_destino_id)) {
+                abort(422, 'El área destino no pertenece a su rama jerárquica.');
+            }
+        }
+
+        $creados = DB::transaction(function () use ($documento, $turnos, $usuario, $request, $turnoOrigen): Collection {
             $primerTurno = ! $documento->turnos()->exists();
-            $origen = $esOficialia ? null : $documento->turnos()
-                ->where('responsable_id', $usuario->id)
-                ->whereIn('estado', [EstadoTurno::Pendiente->value, EstadoTurno::EnTramite->value])
-                ->latest('id')
-                ->first();
 
             $creados = collect();
 
@@ -69,7 +67,7 @@ class TurnarDocumento
                     'instrucciones' => $datos['instrucciones'] ?? null,
                     'plazo' => $datos['plazo'] ?? null,
                     'es_turnado_inicial' => $primerTurno,
-                    'turno_padre_id' => $origen?->id,
+                    'turno_padre_id' => $turnoOrigen?->id,
                     'turnado_por_id' => $usuario->id,
                 ]);
 

@@ -17,7 +17,10 @@ use Illuminate\Support\Facades\Storage;
 
 class VolanteService
 {
-    public function __construct(private AuditService $auditoria) {}
+    public function __construct(
+        private AuditService $auditoria,
+        private JerarquiaAreas $jerarquia,
+    ) {}
 
     /**
      * Genera el volante PDF de un turno a partir de los datos registrados
@@ -115,6 +118,8 @@ class VolanteService
 
         $qrImagen = $this->generarQrBase64(url('/documentos/'.$document->folio), 130, 4);
 
+        $grupos = $this->jerarquia->agruparTurnosPorRaiz($document->turnos);
+
         $archivosQr = $document->archivos->map(function ($archivo) use ($document): array {
             return [
                 'titulo' => $archivo->original_name,
@@ -130,6 +135,7 @@ class VolanteService
             'documento' => $document,
             'folioFormateado' => $this->formatearFolio($document->folio),
             'turnos' => $document->turnos,
+            'grupos' => $grupos,
             'emitidoPor' => $usuario,
             'emitidoAt' => now(),
             'qrImagen' => $qrImagen,

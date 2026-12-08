@@ -217,6 +217,30 @@
         color: #4b5563;
     }
 
+    /* Recuadro por área raíz en el volante general */
+    .recuadro-raiz {
+        margin-top: 8px;
+        padding: 6px 7px 8px;
+        border: 1px solid #d7c2c9;
+        background: #fdfbfc;
+    }
+
+    .titulo-raiz {
+        font-size: 8pt;
+        font-weight: bold;
+        color: #7d1836;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        margin-bottom: 4px;
+    }
+
+    .titulo-raiz .conteo {
+        font-weight: normal;
+        color: #4b5563;
+        text-transform: none;
+        letter-spacing: normal;
+    }
+
     table.turnos {
         width: 100%;
         border-collapse: collapse;

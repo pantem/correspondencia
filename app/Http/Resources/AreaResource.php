@@ -16,6 +16,8 @@ class AreaResource extends JsonResource
             'id' => $this->id,
             'nombre' => $this->nombre,
             'siglas' => $this->siglas,
+            'parent_id' => $this->parent_id,
+            'es_raiz' => $this->parent_id === null,
             'activo' => $this->activo,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

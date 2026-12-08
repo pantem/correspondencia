@@ -7,6 +7,7 @@ import DocumentDetailView from '../views/DocumentDetailView.vue';
 import CopiasConocimientoView from '../views/CopiasConocimientoView.vue';
 import TurnosView from '../views/TurnosView.vue';
 import AreasView from '../views/admin/AreasView.vue';
+import JerarquiasView from '../views/admin/JerarquiasView.vue';
 import CargosView from '../views/admin/CargosView.vue';
 import TitularesView from '../views/admin/TitularesView.vue';
 import UsuariosView from '../views/admin/UsuariosView.vue';
@@ -49,6 +50,12 @@ const router = createRouter({
             path: '/admin/areas',
             name: 'admin.areas',
             component: AreasView,
+            meta: { requiresAuth: true, permissions: ['admin.catalogs'] },
+        },
+        {
+            path: '/admin/jerarquias',
+            name: 'admin.jerarquias',
+            component: JerarquiasView,
             meta: { requiresAuth: true, permissions: ['admin.catalogs'] },
         },
         {

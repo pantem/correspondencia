@@ -14,12 +14,14 @@ use App\Http\Requests\ReasignarTurnoRequest;
 use App\Http\Requests\SeguimientoRequest;
 use App\Http\Requests\StoreTurnosRequest;
 use App\Http\Requests\UpdateTurnoRequest;
+use App\Http\Resources\AreaResource;
 use App\Http\Resources\TurnoResource;
 use App\Models\Area;
 use App\Models\Document;
 use App\Models\Turno;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\JerarquiaAreas;
 use App\Services\TurnoFilters;
 use App\Services\VolanteService;
 use Illuminate\Http\JsonResponse;
@@ -49,6 +51,39 @@ class TurnoController extends Controller
                 ])
                 ->orderBy('id')
                 ->get()
+        );
+    }
+
+    /**
+     * Áreas a las que el usuario puede turnar el documento según su rama
+     * jerárquica. Para Oficialía o áreas raíz se devuelven todas las activas.
+     */
+    public function areasTurnadoDocumento(Request $request, Document $document, JerarquiaAreas $jerarquia): AnonymousResourceCollection
+    {
+        $this->authorize('documents.turn');
+
+        $user = $request->user();
+        $origen = $user->can('documents.create') ? null : $jerarquia->turnoOrigen($document, $user);
+
+        if ($origen === null && ! $user->can('documents.create')) {
+            abort(403, 'Solo Oficialía o el responsable de un turno activo puede turnar este documento.');
+        }
+
+        return AreaResource::collection(
+            $jerarquia->areasPermitidas($user, $origen?->area_destino_id)
+        );
+    }
+
+    /**
+     * Áreas a las que puede corregirse un turno, limitadas a la rama del área
+     * actual del turno.
+     */
+    public function areasTurnadoTurno(Request $request, Turno $turno, JerarquiaAreas $jerarquia): AnonymousResourceCollection
+    {
+        $this->authorize('turns.update');
+
+        return AreaResource::collection(
+            $jerarquia->areasPermitidas($request->user(), $turno->area_destino_id)
         );
     }
 
