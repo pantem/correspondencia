@@ -4,6 +4,7 @@ import LoginView from '../views/LoginView.vue';
 import DocumentsListView from '../views/DocumentsListView.vue';
 import DocumentCreateView from '../views/DocumentCreateView.vue';
 import DocumentDetailView from '../views/DocumentDetailView.vue';
+import CopiasConocimientoView from '../views/CopiasConocimientoView.vue';
 import TurnosView from '../views/TurnosView.vue';
 import AreasView from '../views/admin/AreasView.vue';
 import CargosView from '../views/admin/CargosView.vue';
@@ -31,6 +32,12 @@ const router = createRouter({
             component: DocumentDetailView,
             props: true,
             meta: { requiresAuth: true },
+        },
+        {
+            path: '/copias-conocimiento',
+            name: 'copias.index',
+            component: CopiasConocimientoView,
+            meta: { requiresAuth: true, permissions: ['documents.view'] },
         },
         {
             path: '/turnos',

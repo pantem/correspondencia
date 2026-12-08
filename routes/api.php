@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\Admin\AreaController;
 use App\Http\Controllers\Api\Admin\CargoController;
 use App\Http\Controllers\Api\Admin\PrioridadController;
+use App\Http\Controllers\Api\Admin\ProcedenciaController;
 use App\Http\Controllers\Api\Admin\RazonSocialController;
 use App\Http\Controllers\Api\Admin\RoleController;
 use App\Http\Controllers\Api\Admin\TipoCorrespondenciaController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Api\Admin\TitularController;
 use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CopiaConocimientoController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\ExportController;
@@ -36,6 +38,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/documents/{document}/archivos/{archivo}', [DocumentController::class, 'showArchivo'])->name('documents.archivos.show');
     Route::get('/documents/{document}/turnos', [TurnoController::class, 'turnosDocumento'])->name('documents.turnos.index');
     Route::get('/documents/{document}/historial', [DocumentController::class, 'historial'])->name('documents.historial');
+
+    // Archivo de copias de conocimiento digitalizadas.
+    Route::middleware('can:documents.view')->group(function () {
+        Route::get('/copias-conocimiento', [CopiaConocimientoController::class, 'index'])->name('copias-conocimiento.index');
+        Route::get('/copias-conocimiento/{copia}', [CopiaConocimientoController::class, 'show'])->name('copias-conocimiento.show');
+        Route::get('/copias-conocimiento/{copia}/archivo', [CopiaConocimientoController::class, 'archivo'])->name('copias-conocimiento.archivo');
+        Route::get('/copias-conocimiento/{copia}/descargar', [CopiaConocimientoController::class, 'descargar'])->name('copias-conocimiento.descargar');
+    });
+    Route::post('/copias-conocimiento', [CopiaConocimientoController::class, 'store'])
+        ->middleware('can:documents.upload')
+        ->name('copias-conocimiento.store');
 
     // Volantes de un documento o turno (RF-30, RF-35, RF-38).
     Route::get('/documents/{document}/volantes', [VolanteController::class, 'documento'])->name('documents.volantes.index');
@@ -84,6 +97,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/admin/cargos', [CargoController::class, 'index'])->name('admin.cargos.index');
     Route::get('/admin/razones-sociales', [RazonSocialController::class, 'index'])->name('admin.razones-sociales.index');
     Route::get('/admin/prioridades', [PrioridadController::class, 'index'])->name('admin.prioridades.index');
+    Route::get('/admin/procedencias', [ProcedenciaController::class, 'index'])->name('admin.procedencias.index');
     Route::get('/admin/tipos-correspondencia', [TipoCorrespondenciaController::class, 'index'])->name('admin.tipos-correspondencia.index');
     Route::get('/admin/titulares', [TitularController::class, 'index'])->name('admin.titulares.index');
 
@@ -104,6 +118,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/admin/prioridades', [PrioridadController::class, 'store'])->name('admin.prioridades.store');
         Route::put('/admin/prioridades/{prioridad}', [PrioridadController::class, 'update'])->name('admin.prioridades.update');
         Route::delete('/admin/prioridades/{prioridad}', [PrioridadController::class, 'destroy'])->name('admin.prioridades.destroy');
+
+        Route::post('/admin/procedencias', [ProcedenciaController::class, 'store'])->name('admin.procedencias.store');
+        Route::put('/admin/procedencias/{procedencia}', [ProcedenciaController::class, 'update'])->name('admin.procedencias.update');
+        Route::delete('/admin/procedencias/{procedencia}', [ProcedenciaController::class, 'destroy'])->name('admin.procedencias.destroy');
 
         Route::post('/admin/tipos-correspondencia', [TipoCorrespondenciaController::class, 'store'])->name('admin.tipos-correspondencia.store');
         Route::put('/admin/tipos-correspondencia/{tipo}', [TipoCorrespondenciaController::class, 'update'])->name('admin.tipos-correspondencia.update');
