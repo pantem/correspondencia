@@ -61,7 +61,8 @@ class DashboardController extends Controller
         $pendientesPorArea = (clone $turnosQuery)
             ->whereIn('estado', $abiertos)
             ->join('areas', 'areas.id', '=', 'turnos.area_destino_id')
-            ->selectRaw('areas.nombre as area, count(*) as total')
+            ->select('areas.nombre as area')
+            ->selectRaw('count(*) as total')
             ->groupBy('areas.nombre')
             ->orderByDesc('total')
             ->get();
