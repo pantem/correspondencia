@@ -7,11 +7,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SubirAcuseRequest;
 use App\Http\Resources\ArchivoResource;
 use App\Models\Movimiento;
+use App\Services\AlcanceAsistentes;
 use App\Services\AuditService;
 
 class MovimientoController extends Controller
 {
-    public function __construct(private AuditService $auditoria) {}
+    public function __construct(
+        private AuditService $auditoria,
+        private AlcanceAsistentes $alcance,
+    ) {}
 
     /**
      * Carga el acuse digital (copia sellada) del movimiento que acredita la
@@ -21,6 +25,12 @@ class MovimientoController extends Controller
      */
     public function subirAcuse(SubirAcuseRequest $request, Movimiento $movimiento): ArchivoResource
     {
+        abort_unless(
+            $this->alcance->puedeVerTurno($request->user(), $movimiento->turno),
+            403,
+            'No tiene acceso a este turno.'
+        );
+
         $file = $request->file('archivo');
         $hash = hash_file('sha256', $file->getRealPath());
         $documento = $movimiento->turno->document;
@@ -62,6 +72,12 @@ class MovimientoController extends Controller
 
     public function subirResolucion(SubirAcuseRequest $request, Movimiento $movimiento): ArchivoResource
     {
+        abort_unless(
+            $this->alcance->puedeVerTurno($request->user(), $movimiento->turno),
+            403,
+            'No tiene acceso a este turno.'
+        );
+
         $file = $request->file('archivo');
         $hash = hash_file('sha256', $file->getRealPath());
         $documento = $movimiento->turno->document;

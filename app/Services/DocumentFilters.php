@@ -12,6 +12,8 @@ use Illuminate\Http\Request;
  */
 class DocumentFilters
 {
+    public function __construct(private AlcanceAsistentes $alcance) {}
+
     public function aplicar(Builder $query, Request $request): Builder
     {
         if ($request->filled('folio')) {
@@ -58,9 +60,11 @@ class DocumentFilters
      */
     public function construir(Request $request): Builder
     {
-        return $this->aplicar(
+        $query = $this->aplicar(
             Document::query()->with(['area:id,nombre,siglas', 'user:id,name']),
             $request,
         );
+
+        return $this->alcance->aplicarDocumentos($query, $request->user());
     }
 }

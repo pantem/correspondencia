@@ -19,6 +19,12 @@ class RegistrarSeguimiento
      */
     public function handle(Turno $turno, string $notas, User $usuario, ?Request $request = null): Turno
     {
+        abort_if(
+            $usuario->titular_id !== null,
+            403,
+            'Los asistentes de titular solo pueden consultar y resolver turnos.'
+        );
+
         abort_unless($turno->estaAbierto(), 409, 'El turno ya no está abierto.');
 
         $old = $turno->toArray();

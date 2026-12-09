@@ -10,6 +10,7 @@ use App\Models\Role;
 use App\Models\Turno;
 use App\Models\User;
 use App\Models\Volante;
+use App\Services\JerarquiaAreas;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -253,6 +254,74 @@ class VolanteTest extends TestCase
         Sanctum::actingAs(User::factory()->create());
 
         $this->get('/api/documents/'.$folio.'/volantes/general/pdf')->assertForbidden();
+    }
+
+    public function test_volante_general_incluye_turnos_reasignados_y_cancelados_con_trazabilidad(): void
+    {
+        $usuario = $this->oficialia();
+        Sanctum::actingAs($usuario);
+
+        $folio = $this->crearDocumento();
+
+        $responsableAnterior = $this->userConRol('responsable');
+        $responsableNuevo = $this->userConRol('responsable');
+
+        $turnoReasignado = $this->turnar($folio, ['responsable_id' => $responsableAnterior->id]);
+
+        $this->postJson('/api/turnos/'.$turnoReasignado.'/reasignar', [
+            'responsable_id' => $responsableNuevo->id,
+            'notas' => 'Cambio por disponibilidad.',
+        ])->assertOk();
+
+        $turnoCancelado = $this->turnar($folio);
+
+        $this->postJson('/api/turnos/'.$turnoCancelado.'/cancelar', [
+            'motivo' => 'Documento duplicado.',
+        ])->assertOk();
+
+        $this->get('/api/documents/'.$folio.'/volantes/general/pdf')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $documento = Document::where('folio', $folio)
+            ->with(['turnos' => fn ($query) => $query
+                ->with([
+                    'areaDestino',
+                    'responsable',
+                    'turnadoPor',
+                    'movimientosTrazabilidad' => fn ($movimientos) => $movimientos
+                        ->with(['usuarioOrigen', 'responsableAnterior'])
+                        ->orderBy('id'),
+                ])
+                ->latest('id'),
+            ])
+            ->firstOrFail();
+
+        $this->assertCount(2, $documento->turnos);
+        $this->assertTrue($documento->turnos->contains('id', $turnoReasignado));
+        $this->assertTrue($documento->turnos->contains('id', $turnoCancelado));
+
+        $html = view('volantes.volante-general', [
+            'documento' => $documento,
+            'folioFormateado' => str_replace('-', ' / ', $documento->folio),
+            'turnos' => $documento->turnos,
+            'grupos' => app(JerarquiaAreas::class)->agruparTurnosPorRaiz($documento->turnos),
+            'emitidoPor' => $usuario,
+            'emitidoAt' => now(),
+            'qrImagen' => 'data:image/png;base64,iVBORw0KGgo=',
+            'archivosQr' => [],
+            'logos' => ['cdmx' => 'cdmx.webp', 'margarita' => 'margarita.png', 'mascota' => 'mascota.png'],
+        ])->render();
+
+        $this->assertStringContainsString('Turnos del documento (2)', $html);
+        $this->assertStringContainsString('Cancelado', $html);
+        $this->assertStringContainsString('Reasignación', $html);
+        $this->assertStringContainsString('Cancelación', $html);
+        $this->assertStringContainsString('Responsable anterior:', $html);
+        $this->assertStringContainsString($responsableAnterior->name, $html);
+        $this->assertStringContainsString($responsableNuevo->name, $html);
+        $this->assertStringContainsString('Cambio por disponibilidad.', $html);
+        $this->assertStringContainsString('Documento duplicado.', $html);
     }
 
     public function test_volante_turno_renderiza_nuevo_formato_institucional_y_campos_extra(): void

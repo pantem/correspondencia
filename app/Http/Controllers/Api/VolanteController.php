@@ -7,6 +7,7 @@ use App\Http\Resources\VolanteResource;
 use App\Models\Document;
 use App\Models\Turno;
 use App\Models\Volante;
+use App\Services\AlcanceAsistentes;
 use App\Services\VolanteService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class VolanteController extends Controller
 {
-    public function __construct(private VolanteService $volantes) {}
+    public function __construct(
+        private VolanteService $volantes,
+        private AlcanceAsistentes $alcance,
+    ) {}
 
     /**
      * Historial de versiones de volantes de un turno (RF-36).
@@ -25,6 +29,12 @@ class VolanteController extends Controller
     public function turno(Request $request, Turno $turno): AnonymousResourceCollection
     {
         $this->authorize('documents.view');
+
+        abort_unless(
+            $this->alcance->puedeVerTurno($request->user(), $turno),
+            403,
+            'No tiene acceso a este turno.'
+        );
 
         return VolanteResource::collection(
             $turno->volantes()
@@ -41,11 +51,26 @@ class VolanteController extends Controller
     {
         $this->authorize('documents.view');
 
+        abort_unless(
+            $this->alcance->puedeVerDocumento($request->user(), $document),
+            403,
+            'No tiene acceso a este documento.'
+        );
+
+        $query = $document->volantes()
+            ->with(['emisor:id,name', 'turno.areaDestino:id,nombre,siglas', 'turno.document:id,folio,asunto']);
+
+        if ($this->alcance->esAsistente($request->user())) {
+            $responsables = $this->alcance->responsablesIds($request->user());
+
+            $query->whereHas(
+                'turno',
+                fn ($turnos) => $turnos->whereIn('responsable_id', $responsables),
+            );
+        }
+
         return VolanteResource::collection(
-            $document->volantes()
-                ->with(['emisor:id,name', 'turno.areaDestino:id,nombre,siglas', 'turno.document:id,folio,asunto'])
-                ->orderByDesc('id')
-                ->get()
+            $query->orderByDesc('id')->get()
         );
     }
 
@@ -54,6 +79,18 @@ class VolanteController extends Controller
      */
     public function store(Request $request, Turno $turno): JsonResponse
     {
+        abort_if(
+            $this->alcance->esAsistente($request->user()),
+            403,
+            'Los asistentes de titular solo pueden consultar y resolver turnos.'
+        );
+
+        abort_unless(
+            $this->alcance->puedeVerTurno($request->user(), $turno),
+            403,
+            'No tiene acceso a este turno.'
+        );
+
         abort_unless($turno->estaAbierto(), 409, 'Solo se pueden generar volantes de turnos abiertos.');
 
         $volante = $this->volantes->generar($turno, $request->user(), null, $request);
@@ -71,6 +108,18 @@ class VolanteController extends Controller
     {
         $this->authorize('documents.view');
 
+        abort_unless(
+            $this->alcance->puedeVerDocumento($request->user(), $document),
+            403,
+            'No tiene acceso a este documento.'
+        );
+
+        abort_if(
+            $this->alcance->esAsistente($request->user()),
+            403,
+            'El volante general no está disponible para asistentes.'
+        );
+
         $pdf = $this->volantes->generarGeneral($document, $request->user(), $request);
 
         return response($pdf, 200, [
@@ -82,9 +131,17 @@ class VolanteController extends Controller
     /**
      * Datos del volante para consulta en pantalla (RF-33, RF-34).
      */
-    public function show(Volante $volante): VolanteResource
+    public function show(Request $request, Volante $volante): VolanteResource
     {
         $this->authorize('documents.view');
+
+        $volante->loadMissing('turno');
+
+        abort_unless(
+            $this->alcance->puedeVerTurno($request->user(), $volante->turno),
+            403,
+            'No tiene acceso a este volante.'
+        );
 
         return new VolanteResource(
             $volante->load(['emisor:id,name', 'turno.areaDestino:id,nombre,siglas', 'turno.responsable:id,name', 'turno.document:id,folio,asunto'])
@@ -97,6 +154,14 @@ class VolanteController extends Controller
     public function pdf(Request $request, Volante $volante): StreamedResponse
     {
         $this->authorize('documents.view');
+
+        $volante->loadMissing('turno');
+
+        abort_unless(
+            $this->alcance->puedeVerTurno($request->user(), $volante->turno),
+            403,
+            'No tiene acceso a este volante.'
+        );
 
         $disk = Storage::disk(config('filesystems.default'));
 

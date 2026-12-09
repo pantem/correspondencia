@@ -43,7 +43,7 @@ services:
       - key: DB_PORT
         value: "5432"
       - key: DB_PREFIX
-        value: crrc_
+        value: ""
       - key: DB_SSLMODE
         value: require
       - key: DB_TIMEOUT

@@ -116,6 +116,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::post('/admin/titulares', [TitularController::class, 'store'])->name('admin.titulares.store');
         Route::put('/admin/titulares/{titular}', [TitularController::class, 'update'])->name('admin.titulares.update');
+        Route::put('/admin/titulares/{titular}/asistentes', [TitularController::class, 'asistentes'])->name('admin.titulares.asistentes.update');
 
         Route::post('/admin/prioridades', [PrioridadController::class, 'store'])->name('admin.prioridades.store');
         Route::put('/admin/prioridades/{prioridad}', [PrioridadController::class, 'update'])->name('admin.prioridades.update');

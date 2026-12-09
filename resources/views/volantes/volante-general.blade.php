@@ -83,6 +83,28 @@
                         @if ($turno->instrucciones)
                         <div class="instrucciones">{{ $turno->instrucciones }}</div>
                         @endif
+                        @if ($turno->movimientosTrazabilidad->isNotEmpty())
+                        <div class="trazabilidad">
+                            <div class="trazabilidad-titulo">Trazabilidad</div>
+                            @foreach ($turno->movimientosTrazabilidad as $movimiento)
+                            <div class="trazabilidad-item">
+                                <span class="trazabilidad-evento">
+                                    {{ $movimiento->tipo->value === 'reasignacion' ? 'Reasignación' : 'Cancelación' }}
+                                </span>
+                                · {{ $movimiento->fecha?->format('d/m/Y H:i') ?? '—' }}
+                                @if ($movimiento->tipo->value === 'reasignacion' && $movimiento->responsableAnterior)
+                                    · Responsable anterior: {{ $movimiento->responsableAnterior->name }}
+                                @endif
+                                @if ($movimiento->usuarioOrigen)
+                                    · Por: {{ $movimiento->usuarioOrigen->name }}
+                                @endif
+                                @if ($movimiento->notas)
+                                    · {{ $movimiento->tipo->value === 'cancelacion' ? 'Motivo' : 'Notas' }}: {{ $movimiento->notas }}
+                                @endif
+                            </div>
+                            @endforeach
+                        </div>
+                        @endif
                     </td>
                     <td style="text-align: center;">{{ $turno->tipo_asignacion->value === 'atencion' ? 'Atención' : 'Conocimiento' }}</td>
                     <td style="text-align: center;">{{ ucfirst(str_replace('_', ' ', $turno->estado->value)) }}</td>

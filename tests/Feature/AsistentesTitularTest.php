@@ -1,0 +1,260 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Area;
+use App\Models\Document;
+use App\Models\Role;
+use App\Models\Titular;
+use App\Models\Turno;
+use App\Models\User;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class AsistentesTitularTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(RolePermissionSeeder::class);
+    }
+
+    private function userConRol(string $rol): User
+    {
+        $user = User::factory()->create();
+        $user->roles()->attach(Role::query()->where('slug', $rol)->firstOrFail());
+
+        return $user;
+    }
+
+    private function oficialia(): User
+    {
+        return $this->userConRol('oficialia');
+    }
+
+    private function admin(): User
+    {
+        return $this->userConRol('admin');
+    }
+
+    /**
+     * @return array{0: Titular, 1: User, 2: User}
+     */
+    private function crearGrupo(): array
+    {
+        $titular = Titular::factory()->create();
+
+        $titularUser = User::factory()->create(['area_id' => $titular->area_id]);
+        $titularUser->roles()->attach(Role::query()->where('slug', 'responsable')->firstOrFail());
+
+        $titular->update(['user_id' => $titularUser->id]);
+
+        $asistente = User::factory()->create(['titular_id' => $titular->id]);
+        $asistente->roles()->attach(Role::query()->where('slug', 'asistente')->firstOrFail());
+
+        return [$titular, $titularUser, $asistente];
+    }
+
+    private function crearDocumento(string $asunto = 'Solicitud de apoyo'): Document
+    {
+        Sanctum::actingAs($this->oficialia());
+
+        $folio = $this->postJson('/api/documents', [
+            'tipo_correspondencia' => 'oficio',
+            'fecha_documento' => now()->subDay()->toDateString(),
+            'asunto' => $asunto,
+        ])->assertCreated()->json('data.folio');
+
+        return Document::query()->where('folio', $folio)->firstOrFail();
+    }
+
+    private function crearTurnoPara(User $responsable, ?Document $documento = null): Turno
+    {
+        $documento ??= $this->crearDocumento();
+
+        Sanctum::actingAs($this->oficialia());
+
+        $turnoId = $this->postJson('/api/documents/'.$documento->folio.'/turnos', [
+            'turnos' => [[
+                'area_id' => $responsable->area_id ?? Area::factory()->create()->id,
+                'tipo_asignacion' => 'atencion',
+                'responsable_id' => $responsable->id,
+            ]],
+        ])->assertCreated()->json('data.0.id');
+
+        return Turno::query()->findOrFail($turnoId);
+    }
+
+    public function test_admin_vincula_usuario_y_asistentes_del_titular(): void
+    {
+        $titular = Titular::factory()->create();
+        $titularUser = User::factory()->create();
+        $asistente = User::factory()->create();
+
+        Sanctum::actingAs($this->admin());
+
+        $this->putJson('/api/admin/titulares/'.$titular->id, [
+            'user_id' => $titularUser->id,
+        ])->assertOk()->assertJsonPath('data.user_id', $titularUser->id);
+
+        $this->putJson('/api/admin/titulares/'.$titular->id.'/asistentes', [
+            'user_ids' => [$asistente->id],
+        ])->assertOk()
+            ->assertJsonPath('data.asistentes.0.id', $asistente->id);
+
+        $this->assertDatabaseHas('titulares', [
+            'id' => $titular->id,
+            'user_id' => $titularUser->id,
+        ]);
+        $this->assertDatabaseHas('users', [
+            'id' => $asistente->id,
+            'titular_id' => $titular->id,
+        ]);
+    }
+
+    public function test_no_se_puede_asignar_como_asistente_a_usuario_con_area_o_titular(): void
+    {
+        $titular = Titular::factory()->create();
+        $conArea = User::factory()->create(['area_id' => Area::factory()->create()->id]);
+
+        $otroTitular = Titular::factory()->create();
+        $otroTitularUser = User::factory()->create();
+        $otroTitular->update(['user_id' => $otroTitularUser->id]);
+
+        Sanctum::actingAs($this->admin());
+
+        $this->putJson('/api/admin/titulares/'.$titular->id.'/asistentes', [
+            'user_ids' => [$conArea->id],
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['user_ids.0']);
+
+        $this->putJson('/api/admin/titulares/'.$titular->id.'/asistentes', [
+            'user_ids' => [$otroTitularUser->id],
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['user_ids']);
+    }
+
+    public function test_asignar_asistentes_requiere_admin_catalogos(): void
+    {
+        $titular = Titular::factory()->create();
+        $asistente = User::factory()->create();
+
+        Sanctum::actingAs($this->oficialia());
+
+        $this->putJson('/api/admin/titulares/'.$titular->id.'/asistentes', [
+            'user_ids' => [$asistente->id],
+        ])->assertForbidden();
+    }
+
+    public function test_asistente_resuelve_turnos_de_todo_su_grupo(): void
+    {
+        [$titular, $titularUser, $asistente] = $this->crearGrupo();
+
+        $companero = User::factory()->create(['titular_id' => $titular->id]);
+        $companero->roles()->attach(Role::query()->where('slug', 'asistente')->firstOrFail());
+
+        $turnoTitular = $this->crearTurnoPara($titularUser);
+        $turnoCompanero = $this->crearTurnoPara($companero);
+
+        Sanctum::actingAs($asistente);
+
+        $this->postJson('/api/turnos/'.$turnoTitular->id.'/resolver')->assertOk();
+        $this->postJson('/api/turnos/'.$turnoCompanero->id.'/resolver')->assertOk();
+
+        [, , $asistenteAjeno] = $this->crearGrupo();
+
+        $turnoAjeno = $this->crearTurnoPara($titularUser);
+
+        Sanctum::actingAs($asistenteAjeno);
+
+        $this->postJson('/api/turnos/'.$turnoAjeno->id.'/resolver')->assertForbidden();
+    }
+
+    public function test_titular_resuelve_turno_asignado_a_su_asistente(): void
+    {
+        [, $titularUser, $asistente] = $this->crearGrupo();
+
+        $turno = $this->crearTurnoPara($asistente);
+
+        Sanctum::actingAs($titularUser);
+
+        $this->postJson('/api/turnos/'.$turno->id.'/resolver')->assertOk();
+    }
+
+    public function test_asistente_solo_ve_documentos_turnos_volantes_e_historial_de_su_grupo(): void
+    {
+        [$titularA, $titularUserA, $asistenteA] = $this->crearGrupo();
+        [, $titularUserB] = $this->crearGrupo();
+
+        $documentoA = $this->crearDocumento('Documento del grupo A');
+
+        $turnoA = $this->crearTurnoPara($titularUserA, $documentoA);
+        $turnoB = $this->crearTurnoPara($titularUserB, $documentoA);
+
+        $documentoB = $this->crearDocumento('Documento del grupo B');
+        $this->crearTurnoPara($titularUserB, $documentoB);
+
+        Sanctum::actingAs($asistenteA);
+
+        $this->getJson('/api/documents')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.folio', $documentoA->folio);
+
+        $this->getJson('/api/documents/'.$documentoA->folio)->assertOk();
+        $this->getJson('/api/documents/'.$documentoB->folio)->assertForbidden();
+
+        $this->getJson('/api/documents/'.$documentoA->folio.'/turnos')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $turnoA->id)
+            ->assertJsonPath('data.0.puede_resolver', true);
+
+        $this->getJson('/api/documents/'.$documentoA->folio.'/historial')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.turno.id', $turnoA->id);
+
+        $this->getJson('/api/documents/'.$documentoA->folio.'/volantes')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.turno_id', $turnoA->id);
+
+        $this->getJson('/api/turnos')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $turnoA->id);
+
+        $this->getJson('/api/turnos/'.$turnoB->id)->assertForbidden();
+
+        $this->getJson('/api/copias-conocimiento')->assertForbidden();
+        $this->getJson('/api/documents/'.$documentoA->folio.'/volantes/general/pdf')->assertForbidden();
+    }
+
+    public function test_asistente_no_puede_reasignar_cancelar_ni_registrar_seguimiento(): void
+    {
+        [, $titularUser, $asistente] = $this->crearGrupo();
+        $otro = User::factory()->create();
+
+        $turno = $this->crearTurnoPara($titularUser);
+
+        Sanctum::actingAs($asistente);
+
+        $this->postJson('/api/turnos/'.$turno->id.'/seguimiento', [
+            'notas' => 'Intento de seguimiento.',
+        ])->assertForbidden();
+
+        $this->postJson('/api/turnos/'.$turno->id.'/reasignar', [
+            'responsable_id' => $otro->id,
+        ])->assertForbidden();
+
+        $this->postJson('/api/turnos/'.$turno->id.'/cancelar', [
+            'motivo' => 'Intento de cancelación.',
+        ])->assertForbidden();
+    }
+}

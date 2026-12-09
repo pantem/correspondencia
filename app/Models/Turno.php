@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\EstadoTurno;
 use App\Enums\TipoAsignacion;
+use App\Enums\TipoMovimiento;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -72,6 +73,21 @@ class Turno extends Model
     public function movimientos(): HasMany
     {
         return $this->hasMany(Movimiento::class);
+    }
+
+    /**
+     * Movimientos que explican la trazabilidad del turno: reasignaciones y
+     * cancelaciones, que deben conservarse en el volante general.
+     *
+     * @return HasMany<Movimiento>
+     */
+    public function movimientosTrazabilidad(): HasMany
+    {
+        return $this->movimientos()
+            ->whereIn('tipo', [
+                TipoMovimiento::Reasignacion->value,
+                TipoMovimiento::Cancelacion->value,
+            ]);
     }
 
     /**

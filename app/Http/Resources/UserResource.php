@@ -18,9 +18,28 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'activo' => $this->activo,
             'area_id' => $this->area_id,
+            'area_efectiva_id' => $this->area_id ?? ($this->relationLoaded('titularComoResponsable')
+                ? $this->titularComoResponsable?->area_id
+                : null),
+            'titular_id' => $this->titular_id,
+            'es_asistente' => $this->titular_id !== null,
+            'es_titular' => $this->relationLoaded('titularComoResponsable')
+                ? $this->titularComoResponsable !== null
+                : null,
             'area' => new AreaResource($this->whenLoaded('area')),
+            'titular' => $this->when(
+                $this->relationLoaded('titular') && $this->titular !== null,
+                fn () => new TitularResource($this->titular),
+            ),
+            'titular_como_responsable' => $this->when(
+                $this->relationLoaded('titularComoResponsable') && $this->titularComoResponsable !== null,
+                fn () => new TitularResource($this->titularComoResponsable),
+            ),
             'roles' => RoleResource::collection($this->whenLoaded('roles')),
-            'permissions' => $this->permissionsList(),
+            'permissions' => $this->when(
+                $this->relationLoaded('roles'),
+                fn () => $this->permissionsList(),
+            ),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

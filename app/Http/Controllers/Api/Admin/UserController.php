@@ -22,7 +22,13 @@ class UserController extends Controller
     {
         return UserResource::collection(
             User::query()
-                ->with(['roles:id,name,slug', 'area:id,nombre,siglas'])
+                ->with([
+                    'roles:id,name,slug',
+                    'roles.permissions:id,name,slug',
+                    'area:id,nombre,siglas',
+                    'titular:id,nombre',
+                    'titularComoResponsable:id,user_id,nombre,area_id',
+                ])
                 ->orderBy('name')
                 ->paginate(15)
                 ->withQueryString()
@@ -41,10 +47,14 @@ class UserController extends Controller
     {
         return UserResource::collection(
             User::query()
-                ->with('area:id,nombre,siglas')
+                ->with([
+                    'area:id,nombre,siglas',
+                    'titular:id,nombre',
+                    'titularComoResponsable:id,user_id,area_id',
+                ])
                 ->where('activo', true)
                 ->orderBy('name')
-                ->get(['id', 'name', 'email', 'activo', 'area_id'])
+                ->get(['id', 'name', 'email', 'activo', 'area_id', 'titular_id'])
         );
     }
 
@@ -63,7 +73,13 @@ class UserController extends Controller
         $this->auditoria->registrar($request->user(), 'usuario.creado', $user, null, $user->toArray(), $request);
 
         return response()->json([
-            'data' => new UserResource($user->load(['roles:id,name,slug', 'area:id,nombre,siglas'])),
+            'data' => new UserResource($user->load([
+                'roles:id,name,slug',
+                'roles.permissions:id,name,slug',
+                'area:id,nombre,siglas',
+                'titular:id,nombre',
+                'titularComoResponsable:id,user_id,nombre,area_id',
+            ])),
         ], 201);
     }
 
@@ -94,6 +110,12 @@ class UserController extends Controller
 
         $this->auditoria->registrar($request->user(), 'usuario.actualizado', $user, $old, $user->toArray(), $request);
 
-        return new UserResource($user->fresh()->load(['roles:id,name,slug', 'area:id,nombre,siglas']));
+        return new UserResource($user->fresh()->load([
+            'roles:id,name,slug',
+            'roles.permissions:id,name,slug',
+            'area:id,nombre,siglas',
+            'titular:id,nombre',
+            'titularComoResponsable:id,user_id,nombre,area_id',
+        ]));
     }
 }

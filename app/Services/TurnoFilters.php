@@ -14,6 +14,8 @@ use Illuminate\Http\Request;
  */
 class TurnoFilters
 {
+    public function __construct(private AlcanceAsistentes $alcance) {}
+
     public function aplicar(Builder $query, Request $request): Builder
     {
         if ($request->filled('estado')) {
@@ -54,7 +56,13 @@ class TurnoFilters
             $responsable = $request->string('responsable')->toString();
 
             if ($responsable === 'me') {
-                $query->where('responsable_id', $request->user()->id);
+                $user = $request->user();
+
+                $ids = $this->alcance->esAsistente($user)
+                    ? $this->alcance->responsablesIds($user)
+                    : [$user->id];
+
+                $query->whereIn('responsable_id', $ids);
             } else {
                 $query->where('responsable_id', (int) $responsable);
             }
@@ -72,7 +80,7 @@ class TurnoFilters
      */
     public function construir(Request $request): Builder
     {
-        return $this->aplicar(
+        $query = $this->aplicar(
             Turno::query()->with([
                 'document:id,folio,asunto',
                 'areaDestino:id,nombre,siglas',
@@ -80,5 +88,7 @@ class TurnoFilters
             ]),
             $request,
         );
+
+        return $this->alcance->aplicarTurnos($query, $request->user());
     }
 }

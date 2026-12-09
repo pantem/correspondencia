@@ -20,6 +20,7 @@ use App\Models\Area;
 use App\Models\Document;
 use App\Models\Turno;
 use App\Models\User;
+use App\Services\AlcanceAsistentes;
 use App\Services\AuditService;
 use App\Services\JerarquiaAreas;
 use App\Services\TurnoFilters;
@@ -32,7 +33,10 @@ use Throwable;
 
 class TurnoController extends Controller
 {
-    public function __construct(private AuditService $auditoria) {}
+    public function __construct(
+        private AuditService $auditoria,
+        private AlcanceAsistentes $alcance,
+    ) {}
 
     /**
      * Todos los turnos de un documento con seguimiento independiente (RF-17, RF-18).
@@ -41,16 +45,25 @@ class TurnoController extends Controller
     {
         $this->authorize('documents.view');
 
-        return TurnoResource::collection(
+        abort_unless(
+            $this->alcance->puedeVerDocumento($request->user(), $document),
+            403,
+            'No tiene acceso a este documento.'
+        );
+
+        $query = $this->alcance->aplicarTurnos(
             $document->turnos()
                 ->with(['areaDestino:id,nombre,siglas', 'responsable:id,name', 'turnadoPor:id,name'])
                 ->withExists([
                     'movimientos as entrega_acuse_pendiente_count' => fn ($q) => $q
                         ->where('tipo', TipoMovimiento::Turnado)
                         ->where('acuse_pendiente', true),
-                ])
-                ->orderBy('id')
-                ->get()
+                ]),
+            $request->user(),
+        );
+
+        return TurnoResource::collection(
+            $query->orderBy('id')->get()
         );
     }
 
@@ -124,9 +137,15 @@ class TurnoController extends Controller
         );
     }
 
-    public function show(Turno $turno): TurnoResource
+    public function show(Request $request, Turno $turno): TurnoResource
     {
         $this->authorize('documents.view');
+
+        abort_unless(
+            $this->alcance->puedeVerTurno($request->user(), $turno),
+            403,
+            'No tiene acceso a este turno.'
+        );
 
         return new TurnoResource(
             $turno->load([
@@ -150,6 +169,12 @@ class TurnoController extends Controller
      */
     public function update(UpdateTurnoRequest $request, Turno $turno, VolanteService $volantes): TurnoResource
     {
+        abort_unless(
+            $this->alcance->puedeVerTurno($request->user(), $turno),
+            403,
+            'No tiene acceso a este turno.'
+        );
+
         abort_unless($turno->estado === EstadoTurno::Pendiente, 409, 'Solo se pueden editar turnos pendientes.');
 
         $old = $turno->toArray();
@@ -207,6 +232,18 @@ class TurnoController extends Controller
     {
         $user = $request->user();
 
+        abort_if(
+            $this->alcance->esAsistente($user),
+            403,
+            'Los asistentes de titular solo pueden consultar y resolver turnos.'
+        );
+
+        abort_unless(
+            $this->alcance->puedeVerTurno($user, $turno),
+            403,
+            'No tiene acceso a este turno.'
+        );
+
         if (! $user->can('turns.update')) {
             abort_unless(
                 $turno->responsable_id === $user->id,
@@ -233,6 +270,12 @@ class TurnoController extends Controller
      */
     public function seguimiento(SeguimientoRequest $request, Turno $turno, RegistrarSeguimiento $accion): TurnoResource
     {
+        abort_unless(
+            $this->alcance->puedeVerTurno($request->user(), $turno),
+            403,
+            'No tiene acceso a este turno.'
+        );
+
         $turno = $accion->handle($turno, $request->validated('notas'), $request->user(), $request);
 
         return new TurnoResource(
@@ -247,6 +290,12 @@ class TurnoController extends Controller
     {
         $this->authorize('turns.respond');
 
+        abort_unless(
+            $this->alcance->puedeVerTurno($request->user(), $turno),
+            403,
+            'No tiene acceso a este turno.'
+        );
+
         $turno = $resolver->handle($turno, $request->user(), $request);
 
         return new TurnoResource(
@@ -259,6 +308,12 @@ class TurnoController extends Controller
      */
     public function cancelar(CancelarTurnoRequest $request, Turno $turno): TurnoResource
     {
+        abort_unless(
+            $this->alcance->puedeVerTurno($request->user(), $turno),
+            403,
+            'No tiene acceso a este turno.'
+        );
+
         abort_unless($turno->estaAbierto(), 409, 'El turno ya no está abierto.');
 
         $old = $turno->toArray();

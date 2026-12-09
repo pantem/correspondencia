@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\TipoMovimiento;
+use App\Services\AlcanceAsistentes;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -29,6 +30,9 @@ class TurnoResource extends JsonResource
             'tipo_asignacion' => $this->tipo_asignacion?->value ?? $this->tipo_asignacion,
             'estado' => $this->estado?->value ?? $this->estado,
             'responsable' => new UserResource($this->whenLoaded('responsable')),
+            'puede_resolver' => $request->user()
+                ? app(AlcanceAsistentes::class)->puedeResolver($request->user(), $this->resource)
+                : false,
             'instrucciones' => $this->instrucciones,
             'plazo' => $this->plazo?->toDateString(),
             'vencido' => $this->vencido(),

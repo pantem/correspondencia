@@ -35,6 +35,9 @@ class TitularesToUsersSeeder extends Seeder
             if ($rol) {
                 $user->roles()->syncWithoutDetaching([$rol->id]);
             }
+
+            $titular->update(['user_id' => $user->id]);
+            $user->update(['titular_id' => null]);
         });
     }
 }

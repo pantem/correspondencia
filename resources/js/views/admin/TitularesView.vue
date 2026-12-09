@@ -1,10 +1,11 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import client from '../../api/client';
 
 const items = ref([]);
 const areas = ref([]);
 const cargos = ref([]);
+const usuarios = ref([]);
 const error = ref('');
 const cargando = ref(false);
 const editId = ref(null);
@@ -13,23 +14,34 @@ const form = reactive({
     nombre: '',
     area_id: '',
     cargo_id: '',
+    user_id: '',
     desde: '',
     hasta: '',
     activo: true,
 });
 
+const candidatosUsuarioTitular = computed(() =>
+    usuarios.value.filter((usuario) => {
+        if (usuario.titular_id) return false;
+        if (usuario.titular_como_responsable && usuario.titular_como_responsable.id !== editId.value) return false;
+        return true;
+    }),
+);
+
 async function cargar() {
     cargando.value = true;
     error.value = '';
     try {
-        const [titulares, listaAreas, listaCargos] = await Promise.all([
+        const [titulares, listaAreas, listaCargos, listaUsuarios] = await Promise.all([
             client.get('/admin/titulares', { params: { todos: 1 } }),
             client.get('/admin/areas', { params: { todas: 1 } }),
             client.get('/admin/cargos', { params: { todas: 1 } }),
+            client.get('/catalogos/usuarios'),
         ]);
         items.value = titulares.data.data;
         areas.value = listaAreas.data.data;
         cargos.value = listaCargos.data.data;
+        usuarios.value = listaUsuarios.data.data;
     } catch (err) {
         error.value = err.response?.data?.message || 'Error al cargar titulares.';
     } finally {
@@ -44,6 +56,7 @@ function nuevo() {
     form.nombre = '';
     form.area_id = '';
     form.cargo_id = '';
+    form.user_id = '';
     form.desde = '';
     form.hasta = '';
     form.activo = true;
@@ -54,6 +67,7 @@ function editar(item) {
     form.nombre = item.nombre;
     form.area_id = item.area_id;
     form.cargo_id = item.cargo_id;
+    form.user_id = item.user_id || '';
     form.desde = item.desde;
     form.hasta = item.hasta || '';
     form.activo = item.activo;
@@ -65,6 +79,7 @@ async function guardar() {
         nombre: form.nombre,
         area_id: Number(form.area_id),
         cargo_id: Number(form.cargo_id),
+        user_id: form.user_id ? Number(form.user_id) : null,
         desde: form.desde,
         activo: form.activo,
     };
@@ -125,6 +140,18 @@ async function alternar(item) {
                 </select>
             </label>
             <label class="text-sm font-medium">
+                Usuario del titular
+                <select v-model="form.user_id" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm">
+                    <option value="">Sin usuario vinculado</option>
+                    <option v-for="u in candidatosUsuarioTitular" :key="u.id" :value="u.id">
+                        {{ u.name }} — {{ u.email }}
+                    </option>
+                </select>
+                <span class="mt-1 block text-xs font-normal text-gray-500">
+                    Opcional. Permite resolver turnos al titular y a sus asistentes.
+                </span>
+            </label>
+            <label class="text-sm font-medium">
                 Vigente desde *
                 <input v-model="form.desde" type="date" required class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
             </label>
@@ -153,6 +180,7 @@ async function alternar(item) {
                         <th class="px-4 py-3">Nombre</th>
                         <th class="px-4 py-3">Área</th>
                         <th class="px-4 py-3">Cargo</th>
+                        <th class="px-4 py-3">Usuario</th>
                         <th class="px-4 py-3">Vigencia</th>
                         <th class="px-4 py-3">Estado</th>
                         <th class="px-4 py-3 text-right">Acciones</th>
@@ -160,15 +188,16 @@ async function alternar(item) {
                 </thead>
                 <tbody>
                     <tr v-if="cargando">
-                        <td colspan="6" class="px-4 py-6 text-center text-gray-500">Cargando…</td>
+                        <td colspan="7" class="px-4 py-6 text-center text-gray-500">Cargando…</td>
                     </tr>
                     <tr v-else-if="!items.length">
-                        <td colspan="6" class="px-4 py-6 text-center text-gray-500">Sin titulares registrados.</td>
+                        <td colspan="7" class="px-4 py-6 text-center text-gray-500">Sin titulares registrados.</td>
                     </tr>
                     <tr v-for="item in items" :key="item.id" class="border-b last:border-0 hover:bg-gray-50">
                         <td class="px-4 py-3">{{ item.nombre }}</td>
                         <td class="px-4 py-3">{{ item.area?.nombre || '—' }}</td>
                         <td class="px-4 py-3">{{ item.cargo?.nombre || '—' }}</td>
+                        <td class="px-4 py-3 text-xs">{{ item.user?.name || '—' }}</td>
                         <td class="px-4 py-3 text-xs">
                             {{ item.desde }} → {{ item.hasta || 'vigente' }}
                         </td>

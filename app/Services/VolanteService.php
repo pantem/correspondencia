@@ -112,7 +112,14 @@ class VolanteService
             'area:id,nombre,siglas',
             'archivos',
             'turnos' => fn ($query) => $query
-                ->with(['areaDestino:id,nombre,siglas', 'responsable:id,name', 'turnadoPor:id,name'])
+                ->with([
+                    'areaDestino:id,nombre,siglas',
+                    'responsable:id,name',
+                    'turnadoPor:id,name',
+                    'movimientosTrazabilidad' => fn ($movimientos) => $movimientos
+                        ->with(['usuarioOrigen:id,name', 'responsableAnterior:id,name'])
+                        ->orderBy('id'),
+                ])
                 ->latest('id'),
         ]);
 

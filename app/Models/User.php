@@ -10,11 +10,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password', 'activo', 'area_id'])]
+#[Fillable(['name', 'email', 'password', 'activo', 'area_id', 'titular_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -45,9 +46,33 @@ class User extends Authenticatable
         return $this->belongsTo(Area::class);
     }
 
+    public function titular(): BelongsTo
+    {
+        return $this->belongsTo(Titular::class);
+    }
+
+    public function titularComoResponsable(): HasOne
+    {
+        return $this->hasOne(Titular::class);
+    }
+
     public function documents(): HasMany
     {
         return $this->hasMany(Document::class);
+    }
+
+    public function esAsistente(): bool
+    {
+        return $this->titular_id !== null;
+    }
+
+    public function esTitular(): bool
+    {
+        if ($this->relationLoaded('titularComoResponsable')) {
+            return $this->titularComoResponsable !== null;
+        }
+
+        return $this->titularComoResponsable()->exists();
     }
 
     public function hasRole(string $slug): bool

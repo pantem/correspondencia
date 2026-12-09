@@ -9,11 +9,14 @@ use App\Http\Resources\TurnoResource;
 use App\Models\Document;
 use App\Models\Movimiento;
 use App\Models\Turno;
+use App\Services\AlcanceAsistentes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
+    public function __construct(private AlcanceAsistentes $alcance) {}
+
     /**
      * Indicadores de la portada (RF-61): KPIs, pendientes por área y
      * mis turnos pendientes.
@@ -22,29 +25,50 @@ class DashboardController extends Controller
     {
         $this->authorize('documents.view');
 
+        $user = $request->user();
         $abiertos = [EstadoTurno::Pendiente->value, EstadoTurno::EnTramite->value];
 
+        $documentosQuery = $this->alcance->aplicarDocumentos(Document::query(), $user);
+        $turnosQuery = $this->alcance->aplicarTurnos(Turno::query(), $user);
+
+        $acusesQuery = Movimiento::query()
+            ->where('tipo', TipoMovimiento::Turnado->value)
+            ->where('acuse_pendiente', true);
+
+        if ($this->alcance->esAsistente($user)) {
+            $responsables = $this->alcance->responsablesIds($user);
+
+            $acusesQuery->whereHas(
+                'turno',
+                fn ($turnos) => $turnos->whereIn('responsable_id', $responsables),
+            );
+        }
+
         $kpis = [
-            'documentos' => Document::count(),
-            'turnos_pendientes' => Turno::where('estado', EstadoTurno::Pendiente->value)->count(),
-            'turnos_en_tramite' => Turno::where('estado', EstadoTurno::EnTramite->value)->count(),
-            'turnos_resueltos' => Turno::where('estado', EstadoTurno::Resuelto->value)->count(),
-            'acuses_pendientes' => Movimiento::where('tipo', TipoMovimiento::Turnado->value)
-                ->where('acuse_pendiente', true)
-                ->count(),
-            'turnos_vencidos' => Turno::where('tipo_asignacion', 'atencion')
+            'documentos' => (clone $documentosQuery)->count(),
+            'turnos_pendientes' => (clone $turnosQuery)->where('estado', EstadoTurno::Pendiente->value)->count(),
+            'turnos_en_tramite' => (clone $turnosQuery)->where('estado', EstadoTurno::EnTramite->value)->count(),
+            'turnos_resueltos' => (clone $turnosQuery)->where('estado', EstadoTurno::Resuelto->value)->count(),
+            'acuses_pendientes' => $acusesQuery->count(),
+            'turnos_vencidos' => (clone $turnosQuery)
+                ->where('tipo_asignacion', 'atencion')
                 ->whereNotNull('plazo')
                 ->whereDate('plazo', '<', today())
                 ->whereIn('estado', $abiertos)
                 ->count(),
         ];
 
-        $pendientesPorArea = Turno::whereIn('estado', $abiertos)
+        $pendientesPorArea = (clone $turnosQuery)
+            ->whereIn('estado', $abiertos)
             ->join('areas', 'areas.id', '=', 'turnos.area_destino_id')
             ->selectRaw('areas.nombre as area, count(*) as total')
             ->groupBy('areas.nombre')
             ->orderByDesc('total')
             ->get();
+
+        $misResponsables = $this->alcance->esAsistente($user)
+            ? $this->alcance->responsablesIds($user)
+            : [$user->id];
 
         $misTurnos = Turno::with(['document:id,folio,asunto', 'areaDestino:id,nombre,siglas'])
             ->withExists([
@@ -52,7 +76,7 @@ class DashboardController extends Controller
                     ->where('tipo', TipoMovimiento::Turnado)
                     ->where('acuse_pendiente', true),
             ])
-            ->where('responsable_id', $request->user()->id)
+            ->whereIn('responsable_id', $misResponsables)
             ->whereIn('estado', $abiertos)
             ->orderByRaw('plazo is null, plazo asc')
             ->limit(5)

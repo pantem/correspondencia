@@ -35,7 +35,10 @@ class AuthController extends Controller
         return response()->json([
             'data' => [
                 'token' => $token,
-                'user' => new UserResource($user->load('roles.permissions')),
+                'user' => new UserResource($user->load([
+                    'roles.permissions',
+                    'titularComoResponsable:id,user_id,area_id',
+                ])),
             ],
         ]);
     }
@@ -50,7 +53,10 @@ class AuthController extends Controller
     public function me(Request $request): UserResource
     {
         return new UserResource(
-            $request->user()->load('roles.permissions')
+            $request->user()->load([
+                'roles.permissions',
+                'titularComoResponsable:id,user_id,area_id',
+            ])
         );
     }
 }

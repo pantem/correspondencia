@@ -14,6 +14,7 @@ use App\Http\Resources\MovimientoResource;
 use App\Models\Archivo;
 use App\Models\Document;
 use App\Models\Movimiento;
+use App\Services\AlcanceAsistentes;
 use App\Services\AuditService;
 use App\Services\DocumentFilters;
 use Illuminate\Http\Request;
@@ -23,13 +24,18 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DocumentController extends Controller
 {
-    public function __construct(private AuditService $auditoria) {}
+    public function __construct(
+        private AuditService $auditoria,
+        private AlcanceAsistentes $alcance,
+    ) {}
 
     /**
      * Listado y búsqueda multi-criterio (RF-60).
      */
     public function index(Request $request, DocumentFilters $filtros): AnonymousResourceCollection
     {
+        $this->authorize('documents.view');
+
         $query = $filtros->construir($request)
             ->latest('created_at')
             ->latest('id');
@@ -46,8 +52,19 @@ class DocumentController extends Controller
     {
         $this->authorize('documents.view');
 
+        abort_unless(
+            $this->alcance->puedeVerDocumento($request->user(), $document),
+            403,
+            'No tiene acceso a este documento.'
+        );
+
+        $turnos = $this->alcance->aplicarTurnos(
+            $document->turnos()->select('id'),
+            $request->user(),
+        );
+
         $movimientos = Movimiento::query()
-            ->whereIn('turno_id', $document->turnos()->select('id'))
+            ->whereIn('turno_id', $turnos)
             ->with([
                 'usuarioOrigen:id,name',
                 'responsableAnterior:id,name',
@@ -71,8 +88,16 @@ class DocumentController extends Controller
         );
     }
 
-    public function show(Document $document): DocumentResource
+    public function show(Request $request, Document $document): DocumentResource
     {
+        $this->authorize('documents.view');
+
+        abort_unless(
+            $this->alcance->puedeVerDocumento($request->user(), $document),
+            403,
+            'No tiene acceso a este documento.'
+        );
+
         return new DocumentResource(
             $document->load(['area:id,nombre,siglas', 'user:id,name', 'archivos', 'archivos.uploader:id,name'])
         );
@@ -103,6 +128,12 @@ class DocumentController extends Controller
      */
     public function storeArchivo(StoreArchivoRequest $request, Document $document): ArchivoResource
     {
+        abort_unless(
+            $this->alcance->puedeVerDocumento($request->user(), $document),
+            403,
+            'No tiene acceso a este documento.'
+        );
+
         $file = $request->file('archivo');
         $hash = hash_file('sha256', $file->getRealPath());
         $ruta = $file->store('documentos/'.$document->folio, config('filesystems.default'));
@@ -131,7 +162,15 @@ class DocumentController extends Controller
 
     public function showArchivo(Request $request, Document $document, Archivo $archivo): StreamedResponse
     {
+        $this->authorize('documents.view');
+
         abort_unless($archivo->document_id === $document->id, 404);
+
+        abort_unless(
+            $this->alcance->puedeVerDocumento($request->user(), $document),
+            403,
+            'No tiene acceso a este documento.'
+        );
 
         $disk = Storage::disk(config('filesystems.default'));
 

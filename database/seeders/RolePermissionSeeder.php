@@ -63,6 +63,11 @@ class RolePermissionSeeder extends Seeder
             'slug' => 'responsable',
             'permisos' => ['documents.view', 'documents.upload', 'turns.respond'],
         ],
+        [
+            'name' => 'Asistente de titular',
+            'slug' => 'asistente',
+            'permisos' => ['documents.view', 'documents.upload', 'turns.respond'],
+        ],
     ];
 
     public function run(): void

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateTitularRequest extends FormRequest
 {
@@ -21,6 +22,12 @@ class UpdateTitularRequest extends FormRequest
             'nombre' => ['sometimes', 'string', 'max:255'],
             'area_id' => ['sometimes', 'integer', 'exists:areas,id'],
             'cargo_id' => ['sometimes', 'integer', 'exists:cargos,id'],
+            'user_id' => [
+                'nullable',
+                'integer',
+                Rule::unique('titulares', 'user_id')->ignore($this->route('titular')),
+                Rule::exists('users', 'id')->where('activo', true),
+            ],
             'desde' => ['sometimes', 'date'],
             'hasta' => ['nullable', 'date', 'after:desde'],
             'activo' => ['sometimes', 'boolean'],

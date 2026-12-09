@@ -291,6 +291,31 @@
         margin-top: 2px;
     }
 
+    table.turnos .trazabilidad {
+        margin-top: 4px;
+        padding-top: 3px;
+        border-top: 1px dashed #d1d5db;
+        font-size: 6.7pt;
+        color: #4b5563;
+    }
+
+    table.turnos .trazabilidad-titulo {
+        font-weight: bold;
+        color: #7d1836;
+        text-transform: uppercase;
+        letter-spacing: 0.2px;
+    }
+
+    table.turnos .trazabilidad-item {
+        margin-top: 1px;
+        line-height: 1.3;
+    }
+
+    table.turnos .trazabilidad-evento {
+        font-weight: bold;
+        color: #374151;
+    }
+
     table.turnos .fecha {
         color: #4b5563;
         font-size: 7pt;

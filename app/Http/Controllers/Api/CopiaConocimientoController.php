@@ -18,6 +18,8 @@ class CopiaConocimientoController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
+        $this->denegarAsistentes($request);
+
         $query = CopiaConocimiento::query()
             ->with('user:id,name')
             ->latest('fecha')
@@ -39,6 +41,8 @@ class CopiaConocimientoController extends Controller
 
     public function store(StoreCopiaConocimientoRequest $request): CopiaConocimientoResource
     {
+        $this->denegarAsistentes($request);
+
         $archivo = $request->file('documento');
         $folio = $request->string('folio')->toString();
         $ruta = $archivo->store('copias-conocimiento/'.$folio, config('filesystems.default'));
@@ -65,19 +69,34 @@ class CopiaConocimientoController extends Controller
         return new CopiaConocimientoResource($copia->load('user:id,name'));
     }
 
-    public function show(CopiaConocimiento $copia): CopiaConocimientoResource
+    public function show(Request $request, CopiaConocimiento $copia): CopiaConocimientoResource
     {
+        $this->denegarAsistentes($request);
+
         return new CopiaConocimientoResource($copia->load('user:id,name'));
     }
 
-    public function archivo(CopiaConocimiento $copia): StreamedResponse
+    public function archivo(Request $request, CopiaConocimiento $copia): StreamedResponse
     {
+        $this->denegarAsistentes($request);
+
         return $this->respuestaArchivo($copia, 'inline');
     }
 
-    public function descargar(CopiaConocimiento $copia): StreamedResponse
+    public function descargar(Request $request, CopiaConocimiento $copia): StreamedResponse
     {
+        $this->denegarAsistentes($request);
+
         return $this->respuestaArchivo($copia, 'attachment');
+    }
+
+    private function denegarAsistentes(Request $request): void
+    {
+        abort_if(
+            $request->user()?->titular_id !== null,
+            403,
+            'Las copias de conocimiento no están disponibles para asistentes.'
+        );
     }
 
     private function respuestaArchivo(CopiaConocimiento $copia, string $disposicion): StreamedResponse

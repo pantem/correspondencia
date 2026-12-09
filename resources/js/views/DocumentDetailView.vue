@@ -113,7 +113,9 @@ function responsablesDeArea(areaId) {
         return [];
     }
 
-    return usuarios.value.filter((usuario) => Number(usuario.area_id) === Number(areaId));
+    return usuarios.value.filter(
+        (usuario) => Number(usuario.area_efectiva_id ?? usuario.area_id) === Number(areaId),
+    );
 }
 
 async function cargarVolantes() {
@@ -247,7 +249,7 @@ function claseEstado(estado) {
 }
 
 function puedeReasignar(turno) {
-    return turnoAbierto(turno) && (auth.has('turns.update') || esResponsable(turno));
+    return turnoAbierto(turno) && !auth.user?.es_asistente && (auth.has('turns.update') || esResponsable(turno));
 }
 
 function iniciarEdicion() {
@@ -749,6 +751,7 @@ function claseMovimiento(tipo) {
                 <h2 class="font-semibold">Turnos <span class="text-sm font-normal text-gray-500">({{ turnos.length }})</span></h2>
                 <div class="flex flex-wrap gap-2">
                     <button
+                        v-if="!auth.user?.es_asistente"
                         type="button"
                         class="rounded border px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50"
                         :disabled="volanteGeneralGenerando"
@@ -897,7 +900,7 @@ function claseMovimiento(tipo) {
                             <td class="px-3 py-3 text-right">
                                 <div class="flex flex-wrap justify-end gap-2 text-xs">
                                     <button
-                                        v-if="auth.has('turns.respond') && turnoAbierto(turno)"
+                                        v-if="auth.has('turns.respond') && !auth.user?.es_asistente && turnoAbierto(turno)"
                                         type="button"
                                         class="text-primary-700 hover:underline"
                                         @click="iniciarAccion(turno, 'seguimiento')"
@@ -905,7 +908,7 @@ function claseMovimiento(tipo) {
                                         Seguimiento
                                     </button>
                                     <button
-                                        v-if="auth.has('turns.respond') && turnoAbierto(turno) && esResponsable(turno)"
+                                        v-if="auth.has('turns.respond') && turnoAbierto(turno) && turno.puede_resolver"
                                         type="button"
                                         class="text-green-700 hover:underline"
                                         @click="iniciarAccion(turno, 'resolver')"

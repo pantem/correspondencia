@@ -7,24 +7,28 @@ use App\Enums\EstadoTurno;
 use App\Enums\TipoMovimiento;
 use App\Models\Turno;
 use App\Models\User;
+use App\Services\AlcanceAsistentes;
 use App\Services\AuditService;
 use Illuminate\Http\Request;
 
 class ResolverTurno
 {
-    public function __construct(private AuditService $auditoria) {}
+    public function __construct(
+        private AuditService $auditoria,
+        private AlcanceAsistentes $alcance,
+    ) {}
 
     /**
-     * Marca un turno como resuelto. Regla RN-08: solo el responsable vigente
-     * puede resolver; RN-09: no cierra los demás turnos del documento;
-     * RF-29: la resolución queda en el historial (movimiento).
+     * Marca un turno como resuelto. El usuario debe pertenecer al grupo del
+     * responsable vigente (titular y sus asistentes); RN-09: no cierra los
+     * demás turnos del documento; RF-29: la resolución queda en el historial.
      */
     public function handle(Turno $turno, User $usuario, ?Request $request = null): Turno
     {
         abort_unless(
-            $turno->responsable_id === $usuario->id,
+            $this->alcance->puedeResolver($usuario, $turno),
             403,
-            'Solo la persona con responsabilidad vigente puede marcar este turno como resuelto.'
+            'Solo el responsable vigente o su grupo de apoyo puede marcar este turno como resuelto.'
         );
 
         abort_unless($turno->estaAbierto(), 409, 'El turno ya no está abierto.');

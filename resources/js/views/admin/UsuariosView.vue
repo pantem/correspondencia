@@ -143,6 +143,9 @@ async function guardar() {
                 <input v-model="form.activo" type="checkbox" />
                 Usuario activo
             </label>
+            <p class="text-xs text-gray-500 sm:col-span-2">
+                Para un asistente de titular, crea el usuario sin área y asígnalo en Administración → Jerarquía de áreas.
+            </p>
             <div class="flex gap-3">
                 <button type="submit" class="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700">
                     {{ editId ? 'Guardar cambios' : 'Crear usuario' }}
@@ -160,13 +163,14 @@ async function guardar() {
                         <th class="px-4 py-3">Nombre</th>
                         <th class="px-4 py-3">Correo</th>
                         <th class="px-4 py-3">Perfiles</th>
+                        <th class="px-4 py-3">Titular / apoyo</th>
                         <th class="px-4 py-3">Estado</th>
                         <th class="px-4 py-3 text-right">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr v-if="cargando">
-                        <td colspan="5" class="px-4 py-6 text-center text-gray-500">Cargando…</td>
+                        <td colspan="6" class="px-4 py-6 text-center text-gray-500">Cargando…</td>
                     </tr>
                     <tr v-for="item in items" :key="item.id" class="border-b last:border-0 hover:bg-gray-50">
                         <td class="px-4 py-3">{{ item.name }}</td>
@@ -179,6 +183,15 @@ async function guardar() {
                             >
                                 {{ rol.name }}
                             </span>
+                        </td>
+                        <td class="px-4 py-3 text-xs text-gray-600">
+                            <span v-if="item.titular_como_responsable">
+                                Titular de {{ item.titular_como_responsable.nombre }}
+                            </span>
+                            <span v-else-if="item.titular">
+                                Asistente de {{ item.titular.nombre }}
+                            </span>
+                            <span v-else>—</span>
                         </td>
                         <td class="px-4 py-3">
                             <span
