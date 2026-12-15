@@ -157,7 +157,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/admin/certificados', [AdminCertificadoController::class, 'index'])->name('admin.certificados.index');
         Route::post('/admin/certificados', [AdminCertificadoController::class, 'store'])->name('admin.certificados.store');
         Route::post('/admin/certificados/{certificado}/renovar', [AdminCertificadoController::class, 'renovar'])->name('admin.certificados.renovar');
-        Route::post('/admin/certificados/{certificado}/revocar', [AdminCertificadoController::class, 'revocar'])->name('admin.certificados.revocar');
+        Route::match(['post', 'patch'], '/admin/certificados/{certificado}/revocar', [AdminCertificadoController::class, 'revocar'])->name('admin.certificados.revocar');
     });
 
     Route::middleware('can:audit.view')->group(function () {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RenovarCertificadoRequest;
+use App\Http\Requests\RevocarCertificadoRequest;
 use App\Http\Requests\StoreCertificadoRequest;
 use App\Http\Resources\CertificadoResource;
 use App\Http\Resources\UserResource;
@@ -28,6 +29,9 @@ class CertificadoController extends Controller
         $query = User::query()
             ->with([
                 'roles:id,name,slug',
+                'area:id,nombre,siglas',
+                'titular:id,user_id,nombre,area_id',
+                'titular.area:id,nombre,siglas',
                 'ultimoCertificado.emitidoPor:id,name',
             ])
             ->orderBy('name');
@@ -37,7 +41,9 @@ class CertificadoController extends Controller
 
             $query->where(fn ($usuarios) => $usuarios
                 ->where('name', 'like', $busqueda)
-                ->orWhere('email', 'like', $busqueda));
+                ->orWhere('email', 'like', $busqueda)
+                ->orWhereHas('roles', fn ($roles) => $roles->where('name', 'like', $busqueda))
+                ->orWhereHas('area', fn ($areas) => $areas->where('nombre', 'like', $busqueda)));
         }
 
         return UserResource::collection(
@@ -77,11 +83,16 @@ class CertificadoController extends Controller
         return $this->respuestaConPin($resultado, 201);
     }
 
-    public function revocar(Request $request, Certificado $certificado): CertificadoResource
+    public function revocar(RevocarCertificadoRequest $request, Certificado $certificado): CertificadoResource
     {
         $this->authorize('admin.certificates');
 
-        $revocado = $this->certificados->revocar($certificado, $request->user(), $request);
+        $revocado = $this->certificados->revocar(
+            $certificado,
+            $request->user(),
+            $request->string('motivo')->toString(),
+            $request,
+        );
 
         return new CertificadoResource($revocado->load(['user', 'emitidoPor:id,name']));
     }

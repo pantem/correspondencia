@@ -224,7 +224,7 @@ function cerrarMenu() {
                         @click="cerrarMenu"
                     >
                         <SideIcon :path="iconos.certificado" />
-                        Certificados
+                        Administración de Certificados
                     </RouterLink>
                 </template>
 

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Area;
 use App\Models\Certificado;
 use App\Models\FirmaElectronica;
 use App\Models\Movimiento;
@@ -262,11 +263,18 @@ class FirmaElectronicaTest extends TestCase
         $path = Certificado::query()->findOrFail($certificado['id'])->path;
 
         Sanctum::actingAs($this->admin());
-        $this->postJson('/api/admin/certificados/'.$certificado['id'].'/revocar')
+        $this->postJson('/api/admin/certificados/'.$certificado['id'].'/revocar', [
+            'motivo' => 'Compromiso de la llave privada',
+        ])
             ->assertOk()
-            ->assertJsonPath('data.estado', 'revocado');
+            ->assertJsonPath('data.estado', 'revocado')
+            ->assertJsonPath('data.motivo_revocacion', 'Compromiso de la llave privada');
 
         Storage::disk('local')->assertMissing($path);
+        $this->assertDatabaseHas('certificados', [
+            'id' => $certificado['id'],
+            'motivo_revocacion' => 'Compromiso de la llave privada',
+        ]);
 
         Sanctum::actingAs($asistente);
         $this->postJson('/api/movimientos/'.$movimiento->id.'/firma', ['pin' => self::PIN_FIRMA])
@@ -390,13 +398,63 @@ class FirmaElectronicaTest extends TestCase
             ->assertCreated();
 
         Sanctum::actingAs($this->admin());
-        $this->postJson('/api/admin/certificados/'.$certificado['id'].'/revocar')->assertOk();
+        $this->postJson('/api/admin/certificados/'.$certificado['id'].'/revocar', [
+            'motivo' => 'Renovación anticipada',
+        ])->assertOk();
 
         Sanctum::actingAs($asistente);
         $this->getJson('/api/movimientos/'.$movimiento->id.'/firma')
             ->assertOk()
             ->assertJsonPath('data.serial', $certificado['serial'])
             ->assertJsonPath('data.firma_valida', true);
+    }
+
+    public function test_listado_admin_muestra_rol_area_estado_serie_y_vigencia(): void
+    {
+        $area = Area::factory()->create(['nombre' => 'Dirección de Obras', 'siglas' => 'DO']);
+        $usuario = User::factory()->create([
+            'name' => 'Usuario de Certificados',
+            'area_id' => $area->id,
+        ]);
+        $usuario->roles()->attach(Role::query()->where('slug', 'area')->firstOrFail());
+
+        $certificado = $this->emitirCertificado($usuario);
+        $this->activarCertificado($usuario, $certificado['pin']);
+
+        Sanctum::actingAs($this->admin());
+        $response = $this->getJson('/api/admin/certificados?buscar='.urlencode($usuario->email))
+            ->assertOk()
+            ->assertJsonPath('data.0.name', $usuario->name)
+            ->assertJsonPath('data.0.email', $usuario->email)
+            ->assertJsonPath('data.0.roles.0.slug', 'area')
+            ->assertJsonPath('data.0.area.siglas', 'DO')
+            ->assertJsonPath('data.0.certificado.serial', $certificado['serial'])
+            ->assertJsonPath('data.0.certificado.estado', 'vigente');
+
+        $this->assertNotNull($response->json('data.0.certificado.valido_desde'));
+        $this->assertNotNull($response->json('data.0.certificado.valido_hasta'));
+    }
+
+    public function test_revocar_certificado_requiere_motivo(): void
+    {
+        $usuario = User::factory()->create();
+        $certificado = $this->emitirCertificado($usuario);
+        $this->activarCertificado($usuario, $certificado['pin']);
+
+        Sanctum::actingAs($this->admin());
+
+        $this->postJson('/api/admin/certificados/'.$certificado['id'].'/revocar')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('motivo');
+
+        $this->postJson('/api/admin/certificados/'.$certificado['id'].'/revocar', [
+            'motivo' => 'Baja del usuario',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('certificados', [
+            'id' => $certificado['id'],
+            'motivo_revocacion' => 'Baja del usuario',
+        ]);
     }
 
     private function flushOpenSslErrors(): void

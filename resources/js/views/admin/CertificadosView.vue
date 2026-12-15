@@ -19,9 +19,16 @@ const accion = reactive({
     guardando: false,
 });
 
+const revocacion = reactive({
+    abierta: false,
+    usuario: null,
+    motivo: '',
+    guardando: false,
+});
+
 const estadoTexto = {
     pendiente_activacion: 'Pendiente de activación',
-    vigente: 'Vigente',
+    vigente: 'Activo',
     por_vencer: 'Por vencer',
     vencido: 'Vencido',
     revocado: 'Revocado',
@@ -113,19 +120,47 @@ async function confirmar() {
     }
 }
 
-async function revocar(usuario) {
+function abrirRevocar(usuario) {
     if (!usuario.certificado) return;
 
-    if (!window.confirm(`¿Revocar el certificado de ${usuario.name}? La llave privada se eliminará del almacenamiento.`)) {
+    revocacion.abierta = true;
+    revocacion.usuario = usuario;
+    revocacion.motivo = '';
+    error.value = '';
+}
+
+function cerrarRevocar() {
+    revocacion.abierta = false;
+    revocacion.usuario = null;
+    revocacion.motivo = '';
+    revocacion.guardando = false;
+    error.value = '';
+}
+
+async function confirmarRevocar() {
+    if (!revocacion.usuario?.certificado) return;
+
+    if (!revocacion.motivo.trim()) {
+        error.value = 'Indique el motivo de la revocación.';
         return;
     }
 
+    revocacion.guardando = true;
     error.value = '';
     try {
-        await client.post(`/admin/certificados/${usuario.certificado.id}/revocar`);
+        await client.post(`/admin/certificados/${revocacion.usuario.certificado.id}/revocar`, {
+            motivo: revocacion.motivo.trim(),
+        });
+        cerrarRevocar();
         await cargar();
     } catch (err) {
-        error.value = err.response?.data?.message || 'No se pudo revocar el certificado.';
+        if (err.response?.status === 422) {
+            error.value = Object.values(err.response.data.errors || {}).flat().join(' ');
+        } else {
+            error.value = err.response?.data?.message || 'No se pudo revocar el certificado.';
+        }
+    } finally {
+        revocacion.guardando = false;
     }
 }
 
@@ -148,16 +183,32 @@ function formatearFecha(valor) {
 function formatearDia(valor) {
     return valor ? new Date(valor).toLocaleDateString() : '—';
 }
+
+function formatearArea(usuario) {
+    return usuario.area?.siglas
+        || usuario.area?.nombre
+        || usuario.titular?.area?.siglas
+        || usuario.titular?.area?.nombre
+        || '—';
+}
+
+async function copiarPin() {
+    if (!pinGenerado.value?.pin) return;
+
+    try {
+        await navigator.clipboard.writeText(pinGenerado.value.pin);
+    } catch {}
+}
 </script>
 
 <template>
     <div class="mx-auto max-w-6xl">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <h1 class="text-xl font-semibold text-ink">Certificados de firma electrónica</h1>
+                <h1 class="text-xl font-semibold text-ink">Administración de Certificados</h1>
                 <p class="mt-1 text-sm text-gray-500">
-                    Emita o renueve el certificado de cada usuario. El PIN de activación se muestra una sola vez;
-                    la contraseña de acceso del usuario nunca se solicita ni se almacena.
+                    Genere, renueve o revoque el certificado de cada usuario. El PIN de activación se muestra una sola
+                    vez; la contraseña de acceso del usuario nunca se solicita ni se almacena.
                 </p>
             </div>
             <form class="flex items-end gap-2" @submit.prevent="cargar(1)">
@@ -166,7 +217,7 @@ function formatearDia(valor) {
                     <input
                         v-model="busqueda"
                         type="text"
-                        placeholder="Nombre o correo"
+                        placeholder="Nombre, correo, rol o área"
                         class="mt-1 w-56 rounded border border-gray-300 px-3 py-2 text-sm"
                     />
                 </label>
@@ -180,30 +231,57 @@ function formatearDia(valor) {
             {{ error }}
         </div>
 
-        <div v-if="pinGenerado" class="mt-4 rounded border border-amber-300 bg-amber-50 p-4">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <p class="text-sm font-semibold text-amber-900">
-                        PIN de activación para {{ pinGenerado.usuario }}
-                    </p>
-                    <p class="mt-1 font-mono text-2xl tracking-wider text-amber-900">{{ pinGenerado.pin }}</p>
-                    <p class="mt-1 text-xs text-amber-800">
-                        Entréguelo por un canal seguro. No se volverá a mostrar y no se guarda en la base de datos.
-                    </p>
+        <div
+            v-if="pinGenerado"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            @click.self="pinGenerado = null"
+        >
+            <div class="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-semibold text-ink">PIN de activación generado</h2>
+                        <p class="text-sm text-gray-500">{{ pinGenerado.usuario }}</p>
+                    </div>
+                    <button
+                        type="button"
+                        class="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                        aria-label="Cerrar"
+                        @click="pinGenerado = null"
+                    >
+                        ✕
+                    </button>
                 </div>
-                <button
-                    type="button"
-                    class="rounded border border-amber-400 px-3 py-1.5 text-xs text-amber-900 hover:bg-amber-100"
-                    @click="pinGenerado = null"
-                >
-                    Ocultar
-                </button>
+
+                <div class="mt-4 rounded border border-amber-300 bg-amber-50 p-4 text-center">
+                    <p class="font-mono text-3xl tracking-widest text-amber-900">{{ pinGenerado.pin }}</p>
+                </div>
+
+                <p class="mt-3 text-sm text-amber-800">
+                    Entréguelo por un canal seguro. No se volverá a mostrar y no se guarda en la base de datos.
+                </p>
+
+                <div class="mt-4 flex justify-end gap-2">
+                    <button
+                        type="button"
+                        class="rounded border px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        @click="copiarPin"
+                    >
+                        Copiar PIN
+                    </button>
+                    <button
+                        type="button"
+                        class="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
+                        @click="pinGenerado = null"
+                    >
+                        Entendido
+                    </button>
+                </div>
             </div>
         </div>
 
         <section v-if="accion.abierta" class="mt-4 rounded-lg border border-primary-200 bg-primary-50/50 p-4">
             <h2 class="text-sm font-semibold text-primary-800">
-                {{ accion.modo === 'renovar' ? 'Renovar' : 'Emitir' }} certificado ·
+                {{ accion.modo === 'renovar' ? 'Renovar' : 'Generar' }} certificado ·
                 {{ accion.usuario?.name }}
             </h2>
             <p class="mt-1 text-xs text-gray-600">
@@ -243,7 +321,9 @@ function formatearDia(valor) {
                     :disabled="accion.guardando"
                     @click="confirmar"
                 >
-                    {{ accion.guardando ? 'Procesando…' : 'Confirmar' }}
+                    {{ accion.guardando
+                        ? 'Procesando…'
+                        : (accion.modo === 'renovar' ? 'Renovar certificado' : 'Generar certificado') }}
                 </button>
                 <button type="button" class="rounded border px-4 py-2 text-sm text-gray-600 hover:bg-gray-100" @click="cerrarAccion">
                     Cancelar
@@ -258,7 +338,7 @@ function formatearDia(valor) {
                 <thead class="border-b bg-primary-700 text-xs font-medium uppercase text-white">
                     <tr>
                         <th class="px-3 py-2">Usuario</th>
-                        <th class="px-3 py-2">Perfiles</th>
+                        <th class="px-3 py-2">Rol / Área</th>
                         <th class="px-3 py-2">Certificado</th>
                         <th class="px-3 py-2">Estado</th>
                         <th class="px-3 py-2">Vigencia</th>
@@ -276,7 +356,8 @@ function formatearDia(valor) {
                             <span v-if="!usuario.activo" class="text-xs text-red-600">Inactivo</span>
                         </td>
                         <td class="px-3 py-3 text-xs text-gray-600">
-                            {{ usuario.roles?.map((rol) => rol.name).join(', ') || '—' }}
+                            <p>{{ usuario.roles?.map((rol) => rol.name).join(', ') || '—' }}</p>
+                            <p class="text-gray-400">{{ formatearArea(usuario) }}</p>
                         </td>
                         <td class="px-3 py-3 text-xs">
                             <template v-if="usuario.certificado">
@@ -300,6 +381,9 @@ function formatearDia(valor) {
                             <p v-if="usuario.certificado && usuario.certificado.revocado_at" class="mt-1 text-xs text-gray-500">
                                 Revocado {{ formatearFecha(usuario.certificado.revocado_at) }}
                             </p>
+                            <p v-if="usuario.certificado?.motivo_revocacion" class="mt-1 text-xs text-gray-500">
+                                Motivo: {{ usuario.certificado.motivo_revocacion }}
+                            </p>
                         </td>
                         <td class="px-3 py-3 text-xs text-gray-600">
                             <template v-if="usuario.certificado">
@@ -319,7 +403,7 @@ function formatearDia(valor) {
                                     class="rounded border px-3 py-1.5 text-primary-700 hover:bg-primary-50"
                                     @click="abrirEmitir(usuario)"
                                 >
-                                    Emitir
+                                    Generar certificado
                                 </button>
                                 <button
                                     v-if="puedeRenovar(usuario)"
@@ -333,7 +417,7 @@ function formatearDia(valor) {
                                     v-if="puedeRevocar(usuario)"
                                     type="button"
                                     class="rounded border px-3 py-1.5 text-red-700 hover:bg-red-50"
-                                    @click="revocar(usuario)"
+                                    @click="abrirRevocar(usuario)"
                                 >
                                     Revocar
                                 </button>
@@ -363,6 +447,70 @@ function formatearDia(valor) {
                 >
                     Siguiente
                 </button>
+            </div>
+        </div>
+
+        <div
+            v-if="revocacion.abierta"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            @click.self="cerrarRevocar"
+        >
+            <div class="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-semibold text-ink">Revocar certificado</h2>
+                        <p class="text-sm text-gray-500">
+                            {{ revocacion.usuario?.name }} ·
+                            <span class="font-mono">{{ revocacion.usuario?.certificado?.serial }}</span>
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        class="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                        aria-label="Cerrar"
+                        @click="cerrarRevocar"
+                    >
+                        ✕
+                    </button>
+                </div>
+
+                <p class="mt-3 text-sm text-gray-700">
+                    La llave privada se eliminará del almacenamiento y el usuario no podrá firmar más volantes con este
+                    certificado.
+                </p>
+
+                <label class="mt-4 block text-sm font-medium">
+                    Motivo de la revocación
+                    <textarea
+                        v-model="revocacion.motivo"
+                        rows="3"
+                        maxlength="255"
+                        class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"
+                        placeholder="Ej. Compromiso de la llave privada, baja del usuario, renovación..."
+                    ></textarea>
+                </label>
+
+                <div v-if="error" class="mt-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                    {{ error }}
+                </div>
+
+                <div class="mt-4 flex justify-end gap-2">
+                    <button
+                        type="button"
+                        class="rounded border px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        @click="cerrarRevocar"
+                    >
+                        Cancelar
+                    </button>
+                    <button
+                        type="button"
+                        class="rounded bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                        :disabled="revocacion.guardando"
+                        @click="confirmarRevocar"
+                    >
+                        {{ revocacion.guardando ? 'Revocando…' : 'Revocar certificado' }}
+                    </button>
+                </div>
             </div>
         </div>
     </div>

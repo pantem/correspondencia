@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'valido_hasta',
     'activado_at',
     'revocado_at',
+    'motivo_revocacion',
     'emitido_por',
 ])]
 class Certificado extends Model

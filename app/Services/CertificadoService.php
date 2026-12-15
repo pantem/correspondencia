@@ -148,13 +148,20 @@ class CertificadoService
         return $certificado->fresh();
     }
 
-    public function revocar(Certificado $certificado, User $admin, ?Request $request = null): Certificado
-    {
+    public function revocar(
+        Certificado $certificado,
+        User $admin,
+        ?string $motivo = null,
+        ?Request $request = null,
+    ): Certificado {
         if ($certificado->revocado_at !== null) {
             abort(409, 'El certificado ya está revocado.');
         }
 
-        $certificado->update(['revocado_at' => now()]);
+        $certificado->update([
+            'revocado_at' => now(),
+            'motivo_revocacion' => $motivo,
+        ]);
 
         $disk = $this->disk();
 
@@ -167,7 +174,10 @@ class CertificadoService
             'certificado.revocado',
             $certificado,
             null,
-            ['revocado_at' => $certificado->revocado_at?->toIso8601String()],
+            [
+                'revocado_at' => $certificado->revocado_at?->toIso8601String(),
+                'motivo' => $motivo,
+            ],
             $request,
         );
 
@@ -383,7 +393,12 @@ class CertificadoService
         $usuario->certificados()
             ->whereNull('revocado_at')
             ->get()
-            ->each(fn (Certificado $certificado) => $this->revocar($certificado, $admin, $request));
+            ->each(fn (Certificado $certificado) => $this->revocar(
+                $certificado,
+                $admin,
+                'Renovación de certificado',
+                $request,
+            ));
     }
 
     private function generarPinActivacion(): string

@@ -27,6 +27,7 @@ class CertificadoResource extends JsonResource
             'dias_para_vencer' => $this->diasParaVencer(),
             'activado_at' => $this->activado_at?->toIso8601String(),
             'revocado_at' => $this->revocado_at?->toIso8601String(),
+            'motivo_revocacion' => $this->motivo_revocacion,
             'emitido_por' => $this->emitido_por,
             'emisor' => new UserResource($this->whenLoaded('emitidoPor')),
             'created_at' => $this->created_at,
