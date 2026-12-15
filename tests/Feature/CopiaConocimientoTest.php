@@ -2,9 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Models\Area;
 use App\Models\CopiaConocimiento;
+use App\Models\Document;
+use App\Models\Movimiento;
 use App\Models\Role;
+use App\Models\Titular;
+use App\Models\Turno;
 use App\Models\User;
+use App\Models\Volante;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -39,6 +45,61 @@ class CopiaConocimientoTest extends TestCase
     private function admin(): User
     {
         return $this->userConRol('admin');
+    }
+
+    /**
+     * @return array{0: Titular, 1: User, 2: User}
+     */
+    private function crearGrupo(): array
+    {
+        $titular = Titular::factory()->create();
+        $titularUser = User::factory()->create(['area_id' => $titular->area_id]);
+        $titularUser->roles()->attach(Role::query()->where('slug', 'responsable')->firstOrFail());
+        $titular->update(['user_id' => $titularUser->id]);
+
+        $asistente = User::factory()->create(['titular_id' => $titular->id, 'activo' => true]);
+        $asistente->roles()->attach(Role::query()->where('slug', 'asistente')->firstOrFail());
+
+        return [$titular, $titularUser, $asistente];
+    }
+
+    private function crearCopia(): CopiaConocimiento
+    {
+        Sanctum::actingAs($this->oficialia());
+
+        $this->post('/api/copias-conocimiento', $this->payload(), ['Accept' => 'application/json'])
+            ->assertCreated();
+
+        return CopiaConocimiento::query()->firstOrFail();
+    }
+
+    /**
+     * @return array{pin: string, serial: string}
+     */
+    private function emitirCertificado(User $usuario): array
+    {
+        Sanctum::actingAs($this->admin());
+
+        $response = $this->postJson('/api/admin/certificados', [
+            'user_id' => $usuario->id,
+            'dias_vigencia' => 365,
+        ])->assertCreated();
+
+        return [
+            'pin' => $response->json('pin_activacion'),
+            'serial' => $response->json('data.serial'),
+        ];
+    }
+
+    private function activarCertificado(User $usuario, string $pinActivacion): void
+    {
+        Sanctum::actingAs($usuario);
+
+        $this->postJson('/api/certificados/activar', [
+            'pin_activacion' => $pinActivacion,
+            'pin_firma' => 'Firma-123456',
+            'pin_firma_confirmation' => 'Firma-123456',
+        ])->assertOk();
     }
 
     private function pdf(string $nombre = 'copia.pdf'): UploadedFile
@@ -271,5 +332,163 @@ class CopiaConocimientoTest extends TestCase
         Sanctum::actingAs($this->oficialia());
 
         $this->postJson('/api/admin/procedencias', ['nombre' => 'No permitida'])->assertForbidden();
+    }
+
+    public function test_admin_turna_copia_solo_como_conocimiento_a_un_titular(): void
+    {
+        Storage::fake('local');
+
+        [, $titularUser] = $this->crearGrupo();
+        $copia = $this->crearCopia();
+
+        Sanctum::actingAs($this->admin());
+
+        $response = $this->postJson('/api/copias-conocimiento/'.$copia->id.'/turnos', [
+            'responsable_id' => $titularUser->id,
+            'tipo_asignacion' => 'atencion',
+            'instrucciones' => 'Para conocimiento del titular.',
+        ]);
+
+        $response
+            ->assertCreated()
+            ->assertJsonPath('data.0.tipo_asignacion', 'conocimiento')
+            ->assertJsonPath('data.0.responsable.id', $titularUser->id);
+
+        $copia->refresh();
+
+        $this->assertNotNull($copia->document_id);
+        $this->assertDatabaseHas('documents', [
+            'id' => $copia->document_id,
+            'folio_invi' => $copia->folio,
+        ]);
+        $this->assertDatabaseHas('turnos', [
+            'document_id' => $copia->document_id,
+            'tipo_asignacion' => 'conocimiento',
+            'responsable_id' => $titularUser->id,
+        ]);
+        $this->assertDatabaseHas('movimientos', [
+            'tipo' => 'turnado',
+            'acuse_pendiente' => true,
+        ]);
+        $this->assertSame(1, Volante::query()
+            ->where('turno_id', Turno::query()->where('document_id', $copia->document_id)->firstOrFail()->id)
+            ->count());
+        $this->assertDatabaseHas('audit_logs', ['accion' => 'copia.turnada']);
+    }
+
+    public function test_solo_admin_con_permiso_turnar_puede_turnar_una_copia(): void
+    {
+        Storage::fake('local');
+
+        [, $titularUser, $asistente] = $this->crearGrupo();
+        $copia = $this->crearCopia();
+
+        Sanctum::actingAs($this->oficialia());
+        $this->postJson('/api/copias-conocimiento/'.$copia->id.'/turnos', [
+            'responsable_id' => $titularUser->id,
+        ])->assertForbidden();
+
+        Sanctum::actingAs($asistente);
+        $this->postJson('/api/copias-conocimiento/'.$copia->id.'/turnos', [
+            'responsable_id' => $titularUser->id,
+        ])->assertForbidden();
+
+        $this->assertSame(0, Turno::query()->count());
+    }
+
+    public function test_asistentes_del_titular_suben_acuse_y_firman_en_ambos_historiales(): void
+    {
+        Storage::fake('local');
+
+        [$titular, $titularUser, $firmante] = $this->crearGrupo();
+        $otroAsistente = User::factory()->create(['titular_id' => $titular->id, 'activo' => true]);
+        $otroAsistente->roles()->attach(Role::query()->where('slug', 'asistente')->firstOrFail());
+
+        $certificado = $this->emitirCertificado($firmante);
+        $this->activarCertificado($firmante, $certificado['pin']);
+
+        $copia = $this->crearCopia();
+
+        Sanctum::actingAs($this->admin());
+        $this->postJson('/api/copias-conocimiento/'.$copia->id.'/turnos', [
+            'responsable_id' => $titularUser->id,
+        ])->assertCreated();
+
+        $copia->refresh();
+        $documento = Document::query()->findOrFail($copia->document_id);
+        $movimiento = Movimiento::query()->where('tipo', 'turnado')->firstOrFail();
+
+        Sanctum::actingAs($otroAsistente);
+
+        $this->getJson('/api/copias-conocimiento')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $copia->id);
+
+        $this->getJson('/api/copias-conocimiento/'.$copia->id.'/historial')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $movimiento->id)
+            ->assertJsonPath('data.0.acuse_pendiente', true)
+            ->assertJsonPath('data.0.puede_firmar', true);
+
+        $this->post('/api/movimientos/'.$movimiento->id.'/acuse', [
+            'archivo' => UploadedFile::fake()->createWithContent(
+                'acuse.pdf',
+                "%PDF-1.4\n%%EOF",
+            ),
+        ])->assertCreated();
+
+        Sanctum::actingAs($firmante);
+
+        $this->postJson('/api/movimientos/'.$movimiento->id.'/firma', [
+            'pin' => 'Firma-123456',
+        ])->assertCreated()
+            ->assertJsonPath('data.serial', $certificado['serial']);
+
+        Sanctum::actingAs($titularUser);
+
+        $this->getJson('/api/copias-conocimiento/'.$copia->id.'/historial')
+            ->assertOk()
+            ->assertJsonPath('data.0.acuse_pendiente', false)
+            ->assertJsonPath('data.0.firma_electronica.serial', $certificado['serial'])
+            ->assertJsonPath('data.0.puede_firmar', false);
+
+        $this->getJson('/api/documents/'.$documento->folio.'/historial')
+            ->assertOk()
+            ->assertJsonPath('data.0.firma_electronica.serial', $certificado['serial'])
+            ->assertJsonPath('data.0.puede_firmar', false);
+    }
+
+    public function test_copia_turnada_no_puede_turnarse_despues_como_atencion(): void
+    {
+        Storage::fake('local');
+
+        [, $titularUser] = $this->crearGrupo();
+        $copia = $this->crearCopia();
+
+        Sanctum::actingAs($this->admin());
+        $this->postJson('/api/copias-conocimiento/'.$copia->id.'/turnos', [
+            'responsable_id' => $titularUser->id,
+        ])->assertCreated();
+
+        $documento = Document::query()->findOrFail($copia->refresh()->document_id);
+        $area = Area::factory()->create();
+
+        $this->postJson('/api/documents/'.$documento->folio.'/turnos', [
+            'turnos' => [[
+                'area_id' => $area->id,
+                'tipo_asignacion' => 'atencion',
+                'responsable_id' => $titularUser->id,
+            ]],
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['turnos.0.tipo_asignacion']);
+
+        $this->postJson('/api/documents/'.$documento->folio.'/turnos', [
+            'turnos' => [[
+                'area_id' => $area->id,
+                'tipo_asignacion' => 'conocimiento',
+                'responsable_id' => $titularUser->id,
+            ]],
+        ])->assertCreated()
+            ->assertJsonPath('data.0.tipo_asignacion', 'conocimiento');
     }
 }

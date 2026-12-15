@@ -47,7 +47,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/copias-conocimiento/{copia}', [CopiaConocimientoController::class, 'show'])->name('copias-conocimiento.show');
         Route::get('/copias-conocimiento/{copia}/archivo', [CopiaConocimientoController::class, 'archivo'])->name('copias-conocimiento.archivo');
         Route::get('/copias-conocimiento/{copia}/descargar', [CopiaConocimientoController::class, 'descargar'])->name('copias-conocimiento.descargar');
+        Route::get('/copias-conocimiento/{copia}/turnos', [CopiaConocimientoController::class, 'turnos'])->name('copias-conocimiento.turnos.index');
+        Route::get('/copias-conocimiento/{copia}/historial', [CopiaConocimientoController::class, 'historial'])->name('copias-conocimiento.historial');
     });
+    Route::post('/copias-conocimiento/{copia}/turnos', [CopiaConocimientoController::class, 'storeTurno'])->name('copias-conocimiento.turnos.store');
     Route::post('/copias-conocimiento', [CopiaConocimientoController::class, 'store'])
         ->middleware('can:documents.upload')
         ->name('copias-conocimiento.store');

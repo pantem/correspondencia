@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 #[Fillable([
@@ -77,6 +78,11 @@ class Document extends Model
     public function turnos(): HasMany
     {
         return $this->hasMany(Turno::class);
+    }
+
+    public function copiaConocimiento(): HasOne
+    {
+        return $this->hasOne(CopiaConocimiento::class);
     }
 
     /**

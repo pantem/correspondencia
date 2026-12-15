@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
     'size',
     'mime_type',
     'user_id',
+    'document_id',
 ])]
 class CopiaConocimiento extends Model
 {
@@ -51,6 +52,11 @@ class CopiaConocimiento extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function document(): BelongsTo
+    {
+        return $this->belongsTo(Document::class);
     }
 
     public function auditLogs(): MorphMany

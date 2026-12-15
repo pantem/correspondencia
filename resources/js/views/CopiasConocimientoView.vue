@@ -13,6 +13,7 @@ const iconoSubir = 'M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21
 
 const auth = useAuthStore();
 const puedeRegistrar = computed(() => auth.has('documents.upload'));
+const puedeTurnarCopia = computed(() => Boolean(auth.user?.roles?.some((rol) => rol.slug === 'admin') && auth.has('documents.turn')));
 const tab = ref(puedeRegistrar.value ? 'registrar' : 'consultas');
 const form = reactive({
     folio: '',
@@ -41,6 +42,33 @@ const buscando = ref('');
 const cargandoLista = ref(false);
 const errorLista = ref('');
 const seleccionada = ref(null);
+const titulares = ref([]);
+const copiaTurno = ref(null);
+const formTurnoCopia = reactive({
+    responsable_id: '',
+    instrucciones: '',
+});
+const guardandoTurnoCopia = ref(false);
+const errorTurnoCopia = ref('');
+const copiaHistorial = ref(null);
+const historialCopia = ref([]);
+const cargandoHistorialCopia = ref(false);
+const errorHistorialCopia = ref('');
+const acuseInputsCopia = ref({});
+const subiendoAcuseCopia = ref({});
+const firmaCopia = reactive({
+    abierta: false,
+    movimientoId: null,
+    modo: 'firmar',
+    certificado: null,
+    cargando: false,
+    guardando: false,
+    error: '',
+    pin: '',
+    pinActivacion: '',
+    pinFirma: '',
+    pinFirmaConfirmacion: '',
+});
 
 function elegirArchivo(event) {
     documento.value = event.target.files?.[0] ?? null;
@@ -182,6 +210,228 @@ function formatearFecha(fecha) {
     if (!fecha) return '—';
     const [anio, mes, dia] = fecha.split('-');
     return `${dia}/${mes}/${anio}`;
+}
+
+function tipoMovimientoLegible(tipo) {
+    return {
+        turnado: 'Turnado',
+        seguimiento: 'Seguimiento',
+        resolucion: 'Resolución',
+        reasignacion: 'Reasignación',
+        correccion: 'Corrección',
+        cancelacion: 'Cancelación',
+    }[tipo] || tipo;
+}
+
+async function cargarTitulares() {
+    if (titulares.value.length) return;
+
+    const { data } = await client.get('/catalogos/usuarios');
+    titulares.value = (data.data || []).filter((usuario) => usuario.es_titular && usuario.activo !== false);
+}
+
+function abrirTurno(copia) {
+    copiaTurno.value = copia;
+    formTurnoCopia.responsable_id = '';
+    formTurnoCopia.instrucciones = '';
+    errorTurnoCopia.value = '';
+    cargarTitulares().catch(() => {
+        errorTurnoCopia.value = 'No se pudieron cargar los titulares.';
+    });
+}
+
+async function turnarCopia() {
+    errorTurnoCopia.value = '';
+
+    if (!formTurnoCopia.responsable_id) {
+        errorTurnoCopia.value = 'Seleccione un titular destino.';
+        return;
+    }
+
+    guardandoTurnoCopia.value = true;
+
+    try {
+        const { data } = await client.post(`/copias-conocimiento/${copiaTurno.value.id}/turnos`, {
+            responsable_id: Number(formTurnoCopia.responsable_id),
+            instrucciones: formTurnoCopia.instrucciones || null,
+        });
+        const copiaAnterior = copiaTurno.value;
+        const folio = copiaAnterior.folio;
+        const documentoId = data.data?.[0]?.document_id;
+        copiaTurno.value = null;
+        exito.value = `Copia ${folio} turnada como conocimiento.`;
+        await cargarCopias(1);
+        const actualizada = copias.value.find((copia) => copia.folio === folio);
+        if (actualizada?.document_id || documentoId) {
+            abrirHistorial(actualizada || { ...copiaAnterior, document_id: documentoId });
+        }
+    } catch (err) {
+        errorTurnoCopia.value = err.response?.status === 422
+            ? Object.values(err.response.data.errors || {}).flat().join(' ')
+            : err.response?.data?.message || 'No se pudo turnar la copia.';
+    } finally {
+        guardandoTurnoCopia.value = false;
+    }
+}
+
+async function abrirHistorial(copia) {
+    copiaHistorial.value = copia;
+    seleccionada.value = null;
+    await cargarHistorialCopia();
+}
+
+async function cargarHistorialCopia() {
+    if (!copiaHistorial.value) return;
+
+    cargandoHistorialCopia.value = true;
+    errorHistorialCopia.value = '';
+
+    try {
+        const { data } = await client.get(`/copias-conocimiento/${copiaHistorial.value.id}/historial`);
+        historialCopia.value = data.data || [];
+    } catch (err) {
+        errorHistorialCopia.value = err.response?.data?.message || 'No se pudo cargar el historial.';
+    } finally {
+        cargandoHistorialCopia.value = false;
+    }
+}
+
+async function subirAcuseCopia(movimientoId, event) {
+    const archivo = event.target.files?.[0];
+    if (!archivo) return;
+
+    subiendoAcuseCopia.value[movimientoId] = true;
+
+    try {
+        const datos = new FormData();
+        datos.append('archivo', archivo);
+        await client.post(`/movimientos/${movimientoId}/acuse`, datos);
+        await cargarHistorialCopia();
+    } catch (err) {
+        errorHistorialCopia.value = err.response?.data?.message || 'No se pudo digitalizar el acuse.';
+    } finally {
+        subiendoAcuseCopia.value[movimientoId] = false;
+        if (acuseInputsCopia.value[movimientoId]) {
+            acuseInputsCopia.value[movimientoId].value = '';
+        }
+    }
+}
+
+function limpiarFirmaCopia() {
+    firmaCopia.pin = '';
+    firmaCopia.pinActivacion = '';
+    firmaCopia.pinFirma = '';
+    firmaCopia.pinFirmaConfirmacion = '';
+    firmaCopia.error = '';
+}
+
+function cerrarFirmaCopia() {
+    firmaCopia.abierta = false;
+    firmaCopia.movimientoId = null;
+    firmaCopia.certificado = null;
+    firmaCopia.modo = 'firmar';
+    firmaCopia.cargando = false;
+    firmaCopia.guardando = false;
+    limpiarFirmaCopia();
+}
+
+async function abrirFirmaCopia(mov) {
+    firmaCopia.abierta = true;
+    firmaCopia.movimientoId = mov.id;
+    firmaCopia.certificado = null;
+    firmaCopia.modo = 'firmar';
+    firmaCopia.cargando = true;
+    firmaCopia.error = '';
+    limpiarFirmaCopia();
+
+    try {
+        const { data } = await client.get('/certificados/mi-certificado');
+        firmaCopia.certificado = data.data;
+
+        if (!firmaCopia.certificado) {
+            firmaCopia.modo = 'sin_certificado';
+        } else if (firmaCopia.certificado.estado === 'pendiente_activacion') {
+            firmaCopia.modo = 'activar';
+        } else if (!['vigente', 'por_vencer'].includes(firmaCopia.certificado.estado)) {
+            firmaCopia.modo = 'sin_certificado';
+        }
+    } catch (err) {
+        firmaCopia.error = err.response?.data?.message || 'No se pudo consultar su certificado.';
+    } finally {
+        firmaCopia.cargando = false;
+    }
+}
+
+function manejarErrorFirmaCopia(err) {
+    if (err.response?.status === 422) {
+        const errores = err.response.data.errors || {};
+        firmaCopia.error = Object.values(errores).flat().join(' ');
+
+        if (errores.pin_activacion) {
+            firmaCopia.modo = 'activar';
+        } else if (errores.pin) {
+            firmaCopia.modo = 'firmar';
+        }
+    } else if (err.response?.status === 409) {
+        firmaCopia.error = err.response.data.message || 'El volante ya fue firmado o el certificado no está disponible.';
+        cargarHistorialCopia();
+    } else {
+        firmaCopia.error = err.response?.data?.message || 'No se pudo firmar el volante.';
+    }
+}
+
+async function activarYFirmarCopia() {
+    firmaCopia.error = '';
+
+    if (!firmaCopia.pinActivacion || !firmaCopia.pinFirma) {
+        firmaCopia.error = 'Ingrese el PIN de activación y defina su PIN de firma.';
+        return;
+    }
+
+    if (firmaCopia.pinFirma !== firmaCopia.pinFirmaConfirmacion) {
+        firmaCopia.error = 'La confirmación del PIN de firma no coincide.';
+        return;
+    }
+
+    firmaCopia.guardando = true;
+
+    try {
+        const { data } = await client.post('/certificados/activar', {
+            pin_activacion: firmaCopia.pinActivacion,
+            pin_firma: firmaCopia.pinFirma,
+            pin_firma_confirmation: firmaCopia.pinFirmaConfirmacion,
+        });
+        firmaCopia.certificado = data.data;
+        firmaCopia.modo = 'firmar';
+        await client.post(`/movimientos/${firmaCopia.movimientoId}/firma`, { pin: firmaCopia.pinFirma });
+        cerrarFirmaCopia();
+        await cargarHistorialCopia();
+    } catch (err) {
+        manejarErrorFirmaCopia(err);
+    } finally {
+        firmaCopia.guardando = false;
+    }
+}
+
+async function firmarCopia() {
+    firmaCopia.error = '';
+
+    if (!firmaCopia.pin) {
+        firmaCopia.error = 'Ingrese su PIN de firma.';
+        return;
+    }
+
+    firmaCopia.guardando = true;
+
+    try {
+        await client.post(`/movimientos/${firmaCopia.movimientoId}/firma`, { pin: firmaCopia.pin });
+        cerrarFirmaCopia();
+        await cargarHistorialCopia();
+    } catch (err) {
+        manejarErrorFirmaCopia(err);
+    } finally {
+        firmaCopia.guardando = false;
+    }
 }
 
 onMounted(() => {
@@ -489,6 +739,22 @@ onMounted(() => {
                                     <button type="button" class="text-primary-700 hover:underline" @click="descargarCopia(copia)">
                                         Descargar
                                     </button>
+                                    <button
+                                        v-if="puedeTurnarCopia"
+                                        type="button"
+                                        class="text-primary-700 hover:underline"
+                                        @click="abrirTurno(copia)"
+                                    >
+                                        Turnar
+                                    </button>
+                                    <button
+                                        v-if="copia.document_id"
+                                        type="button"
+                                        class="text-primary-700 hover:underline"
+                                        @click="abrirHistorial(copia)"
+                                    >
+                                        Historial
+                                    </button>
                                 </div>
                             </td>
                         </tr>
@@ -595,6 +861,22 @@ onMounted(() => {
 
                 <div class="mt-6 flex flex-wrap justify-end gap-3">
                     <button
+                        v-if="puedeTurnarCopia"
+                        type="button"
+                        class="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
+                        @click="abrirTurno(seleccionada)"
+                    >
+                        Turnar copia
+                    </button>
+                    <button
+                        v-if="seleccionada.document_id"
+                        type="button"
+                        class="rounded border border-primary-300 px-4 py-2 text-sm font-medium text-primary-700 hover:bg-primary-50"
+                        @click="abrirHistorial(seleccionada)"
+                    >
+                        Historial
+                    </button>
+                    <button
                         type="button"
                         class="rounded border px-4 py-2 text-sm text-gray-600 hover:bg-gray-100"
                         @click="seleccionada = null"
@@ -615,6 +897,259 @@ onMounted(() => {
                     >
                         Abrir PDF
                     </button>
+                </div>
+            </div>
+        </div>
+
+        <div
+            v-if="copiaTurno"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            @click.self="copiaTurno = null"
+        >
+            <div class="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-semibold text-ink">Turnar copia de conocimiento</h2>
+                        <p class="font-mono text-sm text-primary-700">{{ copiaTurno.folio }}</p>
+                    </div>
+                    <button
+                        type="button"
+                        class="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                        aria-label="Cerrar"
+                        @click="copiaTurno = null"
+                    >
+                        ✕
+                    </button>
+                </div>
+
+                <div v-if="errorTurnoCopia" class="mt-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                    {{ errorTurnoCopia }}
+                </div>
+
+                <div class="mt-4 grid grid-cols-1 gap-4">
+                    <label class="text-sm font-medium">
+                        Tipo
+                        <input value="Conocimiento" disabled class="mt-1 w-full rounded border border-gray-300 bg-gray-50 px-3 py-2 text-sm" />
+                    </label>
+                    <label class="text-sm font-medium">
+                        Titular destino *
+                        <select v-model="formTurnoCopia.responsable_id" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm">
+                            <option value="" disabled>Seleccione un titular</option>
+                            <option v-for="titular in titulares" :key="titular.id" :value="titular.id">{{ titular.name }}</option>
+                        </select>
+                    </label>
+                    <label class="text-sm font-medium">
+                        Instrucciones
+                        <input v-model="formTurnoCopia.instrucciones" type="text" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+                    </label>
+                    <p class="text-xs text-gray-500">
+                        El área destino se toma del área del titular seleccionado. El turnado siempre será de conocimiento.
+                    </p>
+                </div>
+
+                <div class="mt-6 flex flex-wrap justify-end gap-3">
+                    <button
+                        type="button"
+                        class="rounded border px-4 py-2 text-sm text-gray-600 hover:bg-gray-100"
+                        @click="copiaTurno = null"
+                    >
+                        Cancelar
+                    </button>
+                    <button
+                        type="button"
+                        class="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+                        :disabled="guardandoTurnoCopia"
+                        @click="turnarCopia"
+                    >
+                        {{ guardandoTurnoCopia ? 'Turnando…' : 'Confirmar turnado' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div
+            v-if="copiaHistorial"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            @click.self="copiaHistorial = null"
+        >
+            <div class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg bg-white p-6 shadow-xl">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-semibold text-ink">Historial de movimientos</h2>
+                        <p class="font-mono text-sm text-primary-700">{{ copiaHistorial.folio }}</p>
+                    </div>
+                    <button
+                        type="button"
+                        class="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                        aria-label="Cerrar"
+                        @click="copiaHistorial = null"
+                    >
+                        ✕
+                    </button>
+                </div>
+
+                <button
+                    type="button"
+                    class="mt-3 rounded border px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100"
+                    @click="cargarHistorialCopia"
+                >
+                    Actualizar
+                </button>
+
+                <div v-if="errorHistorialCopia" class="mt-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                    {{ errorHistorialCopia }}
+                </div>
+
+                <p v-if="cargandoHistorialCopia" class="mt-3 text-sm text-gray-500">Cargando…</p>
+
+                <ol v-else-if="historialCopia.length" class="mt-3 space-y-3">
+                    <li v-for="mov in historialCopia" :key="mov.id" class="rounded border p-3 text-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="rounded-full bg-primary-100 px-2 py-0.5 text-xs font-medium text-primary-700">
+                                    {{ tipoMovimientoLegible(mov.tipo) }}
+                                </span>
+                                <span class="text-xs text-gray-500">
+                                    {{ mov.fecha ? new Date(mov.fecha).toLocaleString() : '' }}
+                                </span>
+                                <span v-if="mov.usuario_origen?.name" class="text-xs text-gray-500">por {{ mov.usuario_origen.name }}</span>
+                            </div>
+                            <span v-if="mov.acuse_pendiente" class="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-800">
+                                acuse pendiente de digitalizar
+                            </span>
+                        </div>
+
+                        <p v-if="mov.notas" class="mt-2 whitespace-pre-wrap text-gray-700">{{ mov.notas }}</p>
+
+                        <div v-if="mov.tipo === 'turnado'" class="mt-3 flex flex-wrap items-center gap-2">
+                            <label
+                                v-if="auth.has('documents.upload')"
+                                class="inline-flex cursor-pointer items-center gap-2 rounded border px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-100"
+                            >
+                                <span>{{ subiendoAcuseCopia[mov.id] ? 'Subiendo…' : 'Digitalizar acuse' }}</span>
+                                <input
+                                    :ref="(el) => (acuseInputsCopia[mov.id] = el)"
+                                    type="file"
+                                    accept="application/pdf"
+                                    class="hidden"
+                                    :disabled="subiendoAcuseCopia[mov.id]"
+                                    @change="subirAcuseCopia(mov.id, $event)"
+                                />
+                            </label>
+                            <ul v-if="mov.archivos?.length" class="flex flex-wrap gap-2">
+                                <li v-for="archivo in mov.archivos" :key="archivo.id" class="text-xs">
+                                    <button
+                                        type="button"
+                                        class="text-primary-700 hover:underline"
+                                        @click="abrirEnNuevaVentana(archivo.url, archivo.mime_type)"
+                                    >
+                                        {{ archivo.original_name }} (v{{ archivo.version }})
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div v-if="mov.firma_electronica" class="mt-3 rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+                            <p class="font-semibold">Volante firmado electrónicamente</p>
+                            <p class="mt-1">
+                                Asistente firmante:
+                                <span class="font-medium">{{ mov.firma_electronica.firmante?.name || '—' }}</span>
+                                · Titular del turno:
+                                <span class="font-medium">{{ mov.firma_electronica.titular?.nombre || '—' }}</span>
+                            </p>
+                            <p>
+                                Serie del certificado:
+                                <span class="font-mono">{{ mov.firma_electronica.serial }}</span>
+                                · Firma {{ mov.firma_electronica.firma_valida ? 'verificada' : 'no verificada' }}
+                            </p>
+                        </div>
+
+                        <div v-else-if="mov.puede_firmar" class="mt-3 flex flex-wrap items-center gap-2">
+                            <button
+                                type="button"
+                                class="rounded border border-primary-600 px-3 py-1.5 text-xs font-medium text-primary-700 hover:bg-primary-50"
+                                @click="abrirFirmaCopia(mov)"
+                            >
+                                Firmar volante
+                            </button>
+                            <span class="text-xs text-gray-500">Solo asistentes del titular al que fue turnado.</span>
+                        </div>
+                    </li>
+                </ol>
+
+                <p v-else class="mt-3 text-sm text-gray-500">Sin movimientos registrados.</p>
+
+                <div v-if="firmaCopia.abierta" class="mt-4 rounded border border-primary-200 bg-primary-50/50 p-4">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <h3 class="text-sm font-semibold text-primary-800">
+                            Firma electrónica del volante · movimiento #{{ firmaCopia.movimientoId }}
+                        </h3>
+                        <button type="button" class="rounded border px-3 py-1 text-xs text-gray-600 hover:bg-gray-100" @click="cerrarFirmaCopia">
+                            Cerrar
+                        </button>
+                    </div>
+
+                    <p v-if="firmaCopia.cargando" class="mt-2 text-sm text-gray-500">Consultando su certificado…</p>
+
+                    <template v-else>
+                        <div v-if="firmaCopia.error" class="mt-2 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                            {{ firmaCopia.error }}
+                        </div>
+
+                        <template v-if="firmaCopia.modo === 'sin_certificado'">
+                            <p class="mt-2 text-sm text-gray-700">
+                                No cuenta con un certificado vigente y activado. Solicite al administrador que emita o renueve su certificado de firma electrónica.
+                            </p>
+                        </template>
+
+                        <template v-else-if="firmaCopia.modo === 'activar'">
+                            <p class="mt-2 text-sm text-gray-700">
+                                Primer uso: ingrese el PIN de activación que le entregó el administrador y defina su PIN de firma.
+                            </p>
+                            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                <label class="text-sm font-medium">
+                                    PIN de activación
+                                    <input v-model="firmaCopia.pinActivacion" type="password" autocomplete="one-time-code" class="mt-1 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm" />
+                                </label>
+                                <label class="text-sm font-medium">
+                                    PIN de firma
+                                    <input v-model="firmaCopia.pinFirma" type="password" autocomplete="new-password" class="mt-1 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm" />
+                                </label>
+                                <label class="text-sm font-medium">
+                                    Confirmar PIN de firma
+                                    <input v-model="firmaCopia.pinFirmaConfirmacion" type="password" autocomplete="new-password" class="mt-1 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm" />
+                                </label>
+                            </div>
+                            <button
+                                type="button"
+                                class="mt-3 rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+                                :disabled="firmaCopia.guardando"
+                                @click="activarYFirmarCopia"
+                            >
+                                {{ firmaCopia.guardando ? 'Activando…' : 'Activar y firmar' }}
+                            </button>
+                        </template>
+
+                        <template v-else>
+                            <p class="mt-2 text-sm text-gray-700">
+                                Certificado <span class="font-mono">{{ firmaCopia.certificado?.serial }}</span> · {{ firmaCopia.certificado?.estado }}. Ingrese su PIN de firma.
+                            </p>
+                            <div class="mt-3 flex flex-wrap items-end gap-3">
+                                <label class="text-sm font-medium">
+                                    PIN de firma
+                                    <input v-model="firmaCopia.pin" type="password" autocomplete="current-password" class="mt-1 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm" />
+                                </label>
+                                <button
+                                    type="button"
+                                    class="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+                                    :disabled="firmaCopia.guardando"
+                                    @click="firmarCopia"
+                                >
+                                    {{ firmaCopia.guardando ? 'Firmando…' : 'Firmar volante' }}
+                                </button>
+                            </div>
+                        </template>
+                    </template>
                 </div>
             </div>
         </div>

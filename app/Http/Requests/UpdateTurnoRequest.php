@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\TipoAsignacion;
+use App\Models\CopiaConocimiento;
 use App\Models\Turno;
 use App\Services\JerarquiaAreas;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -41,11 +42,24 @@ class UpdateTurnoRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
-            if ($validator->errors()->isNotEmpty() || ! $this->has('area_destino_id')) {
+            if ($validator->errors()->isNotEmpty()) {
                 return;
             }
 
             $turno = $this->route('turno');
+
+            if ($turno instanceof Turno
+                && $this->input('tipo_asignacion') === TipoAsignacion::Atencion->value
+                && CopiaConocimiento::query()->where('document_id', $turno->document_id)->exists()) {
+                $validator->errors()->add(
+                    'tipo_asignacion',
+                    'Las copias de conocimiento solo pueden turnarse como conocimiento.',
+                );
+            }
+
+            if (! $this->has('area_destino_id')) {
+                return;
+            }
 
             if (! $turno instanceof Turno) {
                 return;

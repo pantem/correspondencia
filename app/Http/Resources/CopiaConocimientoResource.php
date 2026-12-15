@@ -29,6 +29,8 @@ class CopiaConocimientoResource extends JsonResource
             'size' => $this->size,
             'mime_type' => $this->mime_type,
             'sha256' => $this->sha256,
+            'document_id' => $this->document_id,
+            'document' => new DocumentResource($this->whenLoaded('document')),
             'user' => new UserResource($this->whenLoaded('user')),
             'archivo_url' => route('copias-conocimiento.archivo', $this->id),
             'descargar_url' => route('copias-conocimiento.descargar', $this->id),

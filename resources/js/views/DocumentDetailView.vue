@@ -170,15 +170,19 @@ onMounted(() => {
     }
 });
 
+function tipoTurnoInicial() {
+    return doc.value?.datos_extra?.copia_conocimiento_id ? 'conocimiento' : 'atencion';
+}
+
 function abrirFormTurno() {
-    formTurno.value = [{ area_id: '', tipo_asignacion: 'atencion', instrucciones: '', responsable_id: '' }];
+    formTurno.value = [{ area_id: '', tipo_asignacion: tipoTurnoInicial(), instrucciones: '', responsable_id: '' }];
     errorTurno.value = '';
     mostrarFormTurno.value = true;
     cargarAreasTurnado();
 }
 
 function agregarFilaTurno() {
-    formTurno.value.push({ area_id: '', tipo_asignacion: 'atencion', instrucciones: '', responsable_id: '' });
+    formTurno.value.push({ area_id: '', tipo_asignacion: tipoTurnoInicial(), instrucciones: '', responsable_id: '' });
 }
 
 async function turnar() {
@@ -948,7 +952,7 @@ function claseMovimiento(tipo) {
                     <label class="text-sm font-medium">
                         Tipo *
                         <select v-model="fila.tipo_asignacion" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm">
-                            <option value="atencion">atención</option>
+                            <option value="atencion" :disabled="!!doc.datos_extra?.copia_conocimiento_id">atención</option>
                             <option value="conocimiento">conocimiento</option>
                         </select>
                     </label>
@@ -1117,7 +1121,7 @@ function claseMovimiento(tipo) {
                     <label class="text-sm font-medium">
                         Tipo *
                         <select v-model="correccion.tipo_asignacion" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm">
-                            <option value="atencion">atención</option>
+                            <option value="atencion" :disabled="!!doc.datos_extra?.copia_conocimiento_id">atención</option>
                             <option value="conocimiento">conocimiento</option>
                         </select>
                     </label>

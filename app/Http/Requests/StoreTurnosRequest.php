@@ -60,6 +60,17 @@ class StoreTurnosRequest extends FormRequest
                 return;
             }
 
+            if ($document->copiaConocimiento()->exists()) {
+                foreach ($this->input('turnos', []) as $indice => $turno) {
+                    if (($turno['tipo_asignacion'] ?? null) !== TipoAsignacion::Conocimiento->value) {
+                        $validator->errors()->add(
+                            "turnos.{$indice}.tipo_asignacion",
+                            'Las copias de conocimiento solo pueden turnarse como conocimiento.',
+                        );
+                    }
+                }
+            }
+
             $user = $this->user();
 
             if ($user === null || $user->can('documents.create')) {

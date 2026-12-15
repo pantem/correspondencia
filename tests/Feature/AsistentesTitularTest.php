@@ -232,7 +232,9 @@ class AsistentesTitularTest extends TestCase
 
         $this->getJson('/api/turnos/'.$turnoB->id)->assertForbidden();
 
-        $this->getJson('/api/copias-conocimiento')->assertForbidden();
+        $this->getJson('/api/copias-conocimiento')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
         $this->getJson('/api/documents/'.$documentoA->folio.'/volantes/general/pdf')->assertForbidden();
     }
 
