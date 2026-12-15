@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'turno_id',
@@ -52,5 +53,18 @@ class Movimiento extends Model
     public function archivos(): HasMany
     {
         return $this->hasMany(Archivo::class);
+    }
+
+    /**
+     * @return HasMany<Volante>
+     */
+    public function volantes(): HasMany
+    {
+        return $this->hasMany(Volante::class);
+    }
+
+    public function firmaElectronica(): HasOne
+    {
+        return $this->hasOne(FirmaElectronica::class);
     }
 }

@@ -38,6 +38,7 @@ class AuthController extends Controller
                 'user' => new UserResource($user->load([
                     'roles.permissions',
                     'titularComoResponsable:id,user_id,area_id',
+                    'ultimoCertificado',
                 ])),
             ],
         ]);
@@ -56,6 +57,7 @@ class AuthController extends Controller
             $request->user()->load([
                 'roles.permissions',
                 'titularComoResponsable:id,user_id,area_id',
+                'ultimoCertificado',
             ])
         );
     }

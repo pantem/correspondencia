@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\Admin\AreaController;
 use App\Http\Controllers\Api\Admin\CargoController;
+use App\Http\Controllers\Api\Admin\CertificadoController as AdminCertificadoController;
 use App\Http\Controllers\Api\Admin\PrioridadController;
 use App\Http\Controllers\Api\Admin\ProcedenciaController;
 use App\Http\Controllers\Api\Admin\RazonSocialController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Api\Admin\TitularController;
 use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CertificadoController;
 use App\Http\Controllers\Api\CopiaConocimientoController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DocumentController;
@@ -63,6 +65,14 @@ Route::middleware('auth:sanctum')->group(function () {
     // Acuse de recibo digitalizado por movimiento (RF-47, RF-50).
     Route::post('/movimientos/{movimiento}/acuse', [MovimientoController::class, 'subirAcuse'])->middleware('can:documents.upload')->name('movimientos.acuse.store');
     Route::post('/movimientos/{movimiento}/resolucion', [MovimientoController::class, 'subirResolucion'])->middleware('can:documents.upload')->name('movimientos.resolucion.store');
+
+    // Firma electrónica del volante (asistente del titular del turno).
+    Route::get('/movimientos/{movimiento}/firma', [MovimientoController::class, 'firma'])->name('movimientos.firma.show');
+    Route::post('/movimientos/{movimiento}/firma', [MovimientoController::class, 'firmar'])->name('movimientos.firma.store');
+
+    // Certificado del usuario autenticado y activación de primer uso.
+    Route::get('/certificados/mi-certificado', [CertificadoController::class, 'miCertificado'])->name('certificados.mi');
+    Route::post('/certificados/activar', [CertificadoController::class, 'activar'])->name('certificados.activar');
 
     Route::middleware('can:documents.turn')->group(function () {
         Route::get('/documents/{document}/areas-turnado', [TurnoController::class, 'areasTurnadoDocumento'])->name('documents.areas-turnado.index');
@@ -141,6 +151,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/admin/roles/{role}', [RoleController::class, 'update'])->name('admin.roles.update');
         Route::delete('/admin/roles/{role}', [RoleController::class, 'destroy'])->name('admin.roles.destroy');
         Route::get('/admin/permissions', [RoleController::class, 'permissions'])->name('admin.permissions.index');
+    });
+
+    Route::middleware('can:admin.certificates')->group(function () {
+        Route::get('/admin/certificados', [AdminCertificadoController::class, 'index'])->name('admin.certificados.index');
+        Route::post('/admin/certificados', [AdminCertificadoController::class, 'store'])->name('admin.certificados.store');
+        Route::post('/admin/certificados/{certificado}/renovar', [AdminCertificadoController::class, 'renovar'])->name('admin.certificados.renovar');
+        Route::post('/admin/certificados/{certificado}/revocar', [AdminCertificadoController::class, 'revocar'])->name('admin.certificados.revocar');
     });
 
     Route::middleware('can:audit.view')->group(function () {

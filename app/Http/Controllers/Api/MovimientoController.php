@@ -4,11 +4,16 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\TipoArchivo;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\FirmarVolanteRequest;
 use App\Http\Requests\SubirAcuseRequest;
 use App\Http\Resources\ArchivoResource;
+use App\Http\Resources\FirmaElectronicaResource;
 use App\Models\Movimiento;
 use App\Services\AlcanceAsistentes;
 use App\Services\AuditService;
+use App\Services\FirmaElectronicaService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class MovimientoController extends Controller
 {
@@ -68,6 +73,47 @@ class MovimientoController extends Controller
         );
 
         return new ArchivoResource($archivo->load('uploader:id,name'));
+    }
+
+    /**
+     * Firma electrónica del volante por parte de un asistente del titular.
+     * El PIN se usa solo en memoria y nunca se persiste ni se registra.
+     */
+    public function firmar(
+        FirmarVolanteRequest $request,
+        Movimiento $movimiento,
+        FirmaElectronicaService $firmas,
+    ): JsonResponse {
+        $registro = $firmas->firmar(
+            $movimiento,
+            $request->user(),
+            $request->string('pin')->toString(),
+            $request,
+        );
+
+        return (new FirmaElectronicaResource($registro))->response()->setStatusCode(201);
+    }
+
+    /**
+     * Evidencia de firma electrónica del movimiento, si existe.
+     */
+    public function firma(Request $request, Movimiento $movimiento): FirmaElectronicaResource|JsonResponse
+    {
+        abort_unless(
+            $this->alcance->puedeVerTurno($request->user(), $movimiento->turno),
+            403,
+            'No tiene acceso a este turno.',
+        );
+
+        $firma = $movimiento->firmaElectronica()
+            ->with(['firmante:id,name', 'titular:id,nombre', 'certificado'])
+            ->first();
+
+        if ($firma === null) {
+            return response()->json(['data' => null]);
+        }
+
+        return new FirmaElectronicaResource($firma);
     }
 
     public function subirResolucion(SubirAcuseRequest $request, Movimiento $movimiento): ArchivoResource

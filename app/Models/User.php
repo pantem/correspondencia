@@ -61,6 +61,19 @@ class User extends Authenticatable
         return $this->hasMany(Document::class);
     }
 
+    /**
+     * @return HasMany<Certificado>
+     */
+    public function certificados(): HasMany
+    {
+        return $this->hasMany(Certificado::class);
+    }
+
+    public function ultimoCertificado(): HasOne
+    {
+        return $this->hasOne(Certificado::class)->latestOfMany();
+    }
+
     public function esAsistente(): bool
     {
         return $this->titular_id !== null;

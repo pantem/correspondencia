@@ -41,6 +41,7 @@ class AppServiceProvider extends ServiceProvider
             'turns.respond',
             'admin.catalogs',
             'admin.users',
+            'admin.certificates',
             'audit.view',
         ];
 

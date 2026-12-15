@@ -44,6 +44,20 @@ const correccion = reactive({
     guardando: false,
 });
 
+const firma = reactive({
+    abierta: false,
+    movimientoId: null,
+    modo: 'firmar',
+    certificado: null,
+    cargando: false,
+    guardando: false,
+    error: '',
+    pin: '',
+    pinActivacion: '',
+    pinFirma: '',
+    pinFirmaConfirmacion: '',
+});
+
 const formTurno = ref([]);
 
 const accion = ref({ turnoId: null, tipo: '', notas: '', responsable_id: '' });
@@ -411,6 +425,121 @@ async function subirResolucionMovimiento(movimientoId, event) {
     } finally {
         subiendoResolucionMov.value[movimientoId] = false;
         if (resolucionInputs.value[movimientoId]) resolucionInputs.value[movimientoId].value = '';
+    }
+}
+
+function limpiarFirma() {
+    firma.pin = '';
+    firma.pinActivacion = '';
+    firma.pinFirma = '';
+    firma.pinFirmaConfirmacion = '';
+    firma.error = '';
+}
+
+function cerrarFirma() {
+    firma.abierta = false;
+    firma.movimientoId = null;
+    firma.certificado = null;
+    firma.modo = 'firmar';
+    firma.cargando = false;
+    firma.guardando = false;
+    limpiarFirma();
+}
+
+async function abrirFirma(mov) {
+    firma.abierta = true;
+    firma.movimientoId = mov.id;
+    firma.certificado = null;
+    firma.modo = 'firmar';
+    firma.cargando = true;
+    firma.error = '';
+    limpiarFirma();
+
+    try {
+        const { data } = await client.get('/certificados/mi-certificado');
+        firma.certificado = data.data;
+
+        if (!firma.certificado) {
+            firma.modo = 'sin_certificado';
+        } else if (firma.certificado.estado === 'pendiente_activacion') {
+            firma.modo = 'activar';
+        } else if (!['vigente', 'por_vencer'].includes(firma.certificado.estado)) {
+            firma.modo = 'sin_certificado';
+        }
+    } catch (err) {
+        firma.error = err.response?.data?.message || 'No se pudo consultar su certificado.';
+    } finally {
+        firma.cargando = false;
+    }
+}
+
+function manejarErrorFirma(err) {
+    if (err.response?.status === 422) {
+        const errores = err.response.data.errors || {};
+        firma.error = Object.values(errores).flat().join(' ');
+        if (errores.pin_activacion) {
+            firma.modo = 'activar';
+        } else if (errores.pin) {
+            firma.modo = 'firmar';
+        }
+    } else if (err.response?.status === 409) {
+        firma.error = err.response.data.message || 'El volante ya fue firmado o el certificado no está disponible.';
+        cargarHistorial();
+    } else {
+        firma.error = err.response?.data?.message || 'No se pudo firmar el volante.';
+    }
+}
+
+async function activarYFirmar() {
+    firma.error = '';
+
+    if (!firma.pinActivacion || !firma.pinFirma) {
+        firma.error = 'Ingrese el PIN de activación y defina su PIN de firma.';
+        return;
+    }
+
+    if (firma.pinFirma !== firma.pinFirmaConfirmacion) {
+        firma.error = 'Los PIN de firma no coinciden.';
+        return;
+    }
+
+    firma.guardando = true;
+    try {
+        const { data } = await client.post('/certificados/activar', {
+            pin_activacion: firma.pinActivacion,
+            pin_firma: firma.pinFirma,
+            pin_firma_confirmation: firma.pinFirmaConfirmacion,
+        });
+        firma.certificado = data.data;
+        firma.modo = 'firmar';
+
+        await client.post(`/movimientos/${firma.movimientoId}/firma`, { pin: firma.pinFirma });
+        cerrarFirma();
+        await cargarHistorial();
+    } catch (err) {
+        manejarErrorFirma(err);
+    } finally {
+        firma.guardando = false;
+    }
+}
+
+async function firmarVolante() {
+    firma.error = '';
+
+    if (!firma.pin) {
+        firma.error = 'Ingrese su PIN de firma.';
+        return;
+    }
+
+    firma.guardando = true;
+    try {
+        await client.post(`/movimientos/${firma.movimientoId}/firma`, { pin: firma.pin });
+        cerrarFirma();
+        await cargarHistorial();
+    } catch (err) {
+        manejarErrorFirma(err);
+    } finally {
+        firma.guardando = false;
     }
 }
 
@@ -1141,12 +1270,149 @@ function claseMovimiento(tipo) {
                             </li>
                         </ul>
                     </div>
+
+                    <div v-if="mov.firma_electronica" class="mt-3 rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+                        <p class="font-semibold">Volante firmado electrónicamente</p>
+                        <p class="mt-1">
+                            Asistente firmante:
+                            <span class="font-medium">{{ mov.firma_electronica.firmante?.name || '—' }}</span>
+                            · Titular del turno:
+                            <span class="font-medium">{{ mov.firma_electronica.titular?.nombre || '—' }}</span>
+                        </p>
+                        <p>
+                            Fecha y hora:
+                            {{ mov.firma_electronica.fecha_firma ? new Date(mov.firma_electronica.fecha_firma).toLocaleString() : '—' }}
+                        </p>
+                        <p>
+                            Serie del certificado:
+                            <span class="font-mono">{{ mov.firma_electronica.serial }}</span>
+                            · Algoritmo: {{ mov.firma_electronica.algoritmo }}
+                            · Firma {{ mov.firma_electronica.firma_valida ? 'verificada' : 'no verificada' }}
+                        </p>
+                        <p class="break-all">
+                            Hash SHA-256:
+                            <span class="font-mono">{{ mov.firma_electronica.hash_volante }}</span>
+                        </p>
+                        <p v-if="mov.firma_electronica.ip_address" class="text-emerald-800">
+                            IP {{ mov.firma_electronica.ip_address }}
+                        </p>
+                    </div>
+
+                    <div v-else-if="mov.puede_firmar" class="mt-3 flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            class="rounded border border-primary-600 px-3 py-1.5 text-xs font-medium text-primary-700 hover:bg-primary-50"
+                            @click="abrirFirma(mov)"
+                        >
+                            Firmar volante
+                        </button>
+                        <span class="text-xs text-gray-500">
+                            Solo asistentes del titular al que fue turnado.
+                        </span>
+                    </div>
                 </li>
             </ol>
 
             <p v-else class="mt-3 text-sm text-gray-500">
                 Sin movimientos registrados.
             </p>
+
+            <div v-if="firma.abierta" class="mt-4 rounded border border-primary-200 bg-primary-50/50 p-4">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <h3 class="text-sm font-semibold text-primary-800">
+                        Firma electrónica del volante · movimiento #{{ firma.movimientoId }}
+                    </h3>
+                    <button type="button" class="rounded border px-3 py-1 text-xs text-gray-600 hover:bg-gray-100" @click="cerrarFirma">
+                        Cerrar
+                    </button>
+                </div>
+
+                <p v-if="firma.cargando" class="mt-2 text-sm text-gray-500">Consultando su certificado…</p>
+
+                <template v-else>
+                    <div v-if="firma.error" class="mt-2 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        {{ firma.error }}
+                    </div>
+
+                    <template v-if="firma.modo === 'sin_certificado'">
+                        <p class="mt-2 text-sm text-gray-700">
+                            No cuenta con un certificado vigente y activado. Solicite al administrador que emita o renueve su
+                            certificado de firma electrónica.
+                        </p>
+                    </template>
+
+                    <template v-else-if="firma.modo === 'activar'">
+                        <p class="mt-2 text-sm text-gray-700">
+                            Primer uso: ingrese el PIN de activación que le entregó el administrador y defina su PIN de firma.
+                            Este PIN es independiente de su contraseña de acceso y no se almacena en el sistema.
+                        </p>
+                        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <label class="text-sm font-medium">
+                                PIN de activación
+                                <input
+                                    v-model="firma.pinActivacion"
+                                    type="password"
+                                    autocomplete="one-time-code"
+                                    class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"
+                                />
+                            </label>
+                            <label class="text-sm font-medium">
+                                Nuevo PIN de firma
+                                <input
+                                    v-model="firma.pinFirma"
+                                    type="password"
+                                    autocomplete="new-password"
+                                    class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"
+                                />
+                            </label>
+                            <label class="text-sm font-medium sm:col-span-2">
+                                Confirmar PIN de firma
+                                <input
+                                    v-model="firma.pinFirmaConfirmacion"
+                                    type="password"
+                                    autocomplete="new-password"
+                                    class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"
+                                />
+                            </label>
+                        </div>
+                        <button
+                            type="button"
+                            class="mt-3 rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+                            :disabled="firma.guardando"
+                            @click="activarYFirmar"
+                        >
+                            {{ firma.guardando ? 'Activando…' : 'Activar y firmar' }}
+                        </button>
+                    </template>
+
+                    <template v-else>
+                        <p class="mt-2 text-sm text-gray-700">
+                            Certificado
+                            <span class="font-mono">{{ firma.certificado?.serial }}</span>
+                            · {{ firma.certificado?.estado }}. Ingrese su PIN de firma.
+                        </p>
+                        <div class="mt-3 flex flex-wrap items-end gap-3">
+                            <label class="text-sm font-medium">
+                                PIN de firma
+                                <input
+                                    v-model="firma.pin"
+                                    type="password"
+                                    autocomplete="current-password"
+                                    class="mt-1 block w-56 rounded border border-gray-300 px-3 py-2 text-sm"
+                                />
+                            </label>
+                            <button
+                                type="button"
+                                class="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+                                :disabled="firma.guardando"
+                                @click="firmarVolante"
+                            >
+                                {{ firma.guardando ? 'Firmando…' : 'Firmar volante' }}
+                            </button>
+                        </div>
+                    </template>
+                </template>
+            </div>
         </section>
     </div>
 </template>

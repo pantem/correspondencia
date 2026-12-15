@@ -40,6 +40,12 @@ class UserResource extends JsonResource
                 $this->relationLoaded('roles'),
                 fn () => $this->permissionsList(),
             ),
+            'certificado' => $this->when(
+                $this->relationLoaded('ultimoCertificado'),
+                fn () => $this->ultimoCertificado !== null
+                    ? new CertificadoResource($this->ultimoCertificado)
+                    : null,
+            ),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

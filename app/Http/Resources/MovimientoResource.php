@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\FirmaElectronicaService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -23,6 +24,15 @@ class MovimientoResource extends JsonResource
             'fecha' => $this->fecha,
             'acuse_pendiente' => $this->acuse_pendiente,
             'archivos' => ArchivoResource::collection($this->whenLoaded('archivos')),
+            'firma_electronica' => $this->when(
+                $this->relationLoaded('firmaElectronica'),
+                fn () => $this->firmaElectronica !== null
+                    ? new FirmaElectronicaResource($this->firmaElectronica)
+                    : null,
+            ),
+            'puede_firmar' => $request->user()
+                ? app(FirmaElectronicaService::class)->puedeFirmar($request->user(), $this->resource)
+                : false,
             'created_at' => $this->created_at,
         ];
     }

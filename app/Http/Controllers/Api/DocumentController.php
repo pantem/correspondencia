@@ -69,8 +69,15 @@ class DocumentController extends Controller
                 'usuarioOrigen:id,name',
                 'responsableAnterior:id,name',
                 'archivos.uploader:id,name',
+                'volantes',
+                'firmaElectronica.firmante:id,name',
+                'firmaElectronica.titular:id,nombre',
+                'firmaElectronica.certificado',
                 'turno.areaDestino:id,nombre,siglas',
                 'turno.document:id,folio,asunto',
+                'turno.responsable:id,name,titular_id',
+                'turno.responsable.titular:id,nombre',
+                'turno.responsable.titularComoResponsable:id,user_id,nombre',
             ])
             ->orderBy('fecha')
             ->orderBy('id')

@@ -64,6 +64,51 @@ class AlcanceAsistentes
     }
 
     /**
+     * Titular al que fue turnado el movimiento: el propio responsable cuando
+     * es titular, o el titular al que está asignado cuando el responsable es
+     * un asistente.
+     */
+    public function titularDelTurno(?Turno $turno): ?Titular
+    {
+        if (! $turno) {
+            return null;
+        }
+
+        $responsable = $turno->relationLoaded('responsable')
+            ? $turno->responsable
+            : $turno->responsable()->first();
+
+        if (! $responsable) {
+            return null;
+        }
+
+        if ($responsable->titular_id !== null) {
+            return $responsable->relationLoaded('titular')
+                ? $responsable->titular
+                : $responsable->titular()->first();
+        }
+
+        return $responsable->relationLoaded('titularComoResponsable')
+            ? $responsable->titularComoResponsable
+            : $responsable->titularComoResponsable()->first();
+    }
+
+    /**
+     * Un asistente activo solo puede firmar el volante de su propio titular,
+     * sin importar si el turno quedó asignado al titular o a otro asistente.
+     */
+    public function esAsistenteDelTitularDelTurno(?User $user, ?Turno $turno): bool
+    {
+        if (! $user || ! $turno || ! $user->activo || $user->titular_id === null) {
+            return false;
+        }
+
+        $titular = $this->titularDelTurno($turno);
+
+        return $titular !== null && (int) $user->titular_id === (int) $titular->id;
+    }
+
+    /**
      * Un asistente solo ve turnos de su grupo; el resto de perfiles mantiene
      * el comportamiento global existente.
      */
