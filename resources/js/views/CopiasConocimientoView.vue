@@ -337,6 +337,18 @@ async function generarVolanteCopia(mov) {
     }
 }
 
+async function abrirVolanteGeneralCopia(copia) {
+    if (!copia?.document?.folio) return;
+
+    try {
+        await abrirEnNuevaVentana(`/documents/${copia.document.folio}/volantes/general/pdf`);
+    } catch (err) {
+        const mensaje = err.response?.data?.message || 'No se pudo abrir el volante general.';
+        errorHistorialCopia.value = mensaje;
+        errorLista.value = mensaje;
+    }
+}
+
 async function descargarVolanteCopia(volante) {
     try {
         await descargar(
@@ -943,6 +955,14 @@ onMounted(() => {
                         Volante del turno
                     </button>
                     <button
+                        v-if="seleccionada.document_id && !auth.user?.es_asistente"
+                        type="button"
+                        class="rounded border border-primary-300 px-4 py-2 text-sm font-medium text-primary-700 hover:bg-primary-50"
+                        @click="abrirVolanteGeneralCopia(seleccionada)"
+                    >
+                        Volante general
+                    </button>
+                    <button
                         type="button"
                         class="rounded border px-4 py-2 text-sm text-gray-600 hover:bg-gray-100"
                         @click="seleccionada = null"
@@ -1060,6 +1080,14 @@ onMounted(() => {
                     @click="cargarHistorialCopia"
                 >
                     Actualizar
+                </button>
+                <button
+                    v-if="copiaHistorial.document_id && !auth.user?.es_asistente"
+                    type="button"
+                    class="mt-3 rounded border px-3 py-1.5 text-sm text-primary-700 hover:bg-primary-50"
+                    @click="abrirVolanteGeneralCopia(copiaHistorial)"
+                >
+                    Volante general
                 </button>
 
                 <div v-if="errorHistorialCopia" class="mt-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">

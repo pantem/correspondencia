@@ -374,6 +374,20 @@ class CopiaConocimientoTest extends TestCase
             ->where('turno_id', Turno::query()->where('document_id', $copia->document_id)->firstOrFail()->id)
             ->count());
         $this->assertDatabaseHas('audit_logs', ['accion' => 'copia.turnada']);
+
+        $this->getJson('/api/documents')
+            ->assertOk()
+            ->assertJsonMissing(['folio_invi' => $copia->folio]);
+
+        $this->getJson('/api/turnos')
+            ->assertOk()
+            ->assertJsonMissing(['id' => (int) $response->json('data.0.id')]);
+
+        $this->getJson('/api/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.kpis.documentos', 0)
+            ->assertJsonPath('data.kpis.turnos_pendientes', 0)
+            ->assertJsonPath('data.kpis.acuses_pendientes', 0);
     }
 
     public function test_solo_admin_con_permiso_turnar_puede_turnar_una_copia(): void
@@ -536,11 +550,19 @@ class CopiaConocimientoTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.version', 2);
 
+        $documentoFolio = $copia->refresh()->document->folio;
+
+        $this->get('/api/documents/'.$documentoFolio.'/volantes/general/pdf')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
         Sanctum::actingAs($asistente);
 
         $this->get('/api/volantes/'.$volante->id.'/pdf')
             ->assertOk()
             ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->get('/api/documents/'.$documentoFolio.'/volantes/general/pdf')->assertForbidden();
 
         $this->postJson('/api/turnos/'.$turno->id.'/volantes')->assertForbidden();
     }

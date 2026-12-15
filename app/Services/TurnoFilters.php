@@ -89,6 +89,8 @@ class TurnoFilters
             $request,
         );
 
+        $query->whereDoesntHave('document.copiaConocimiento');
+
         return $this->alcance->aplicarTurnos($query, $request->user());
     }
 }

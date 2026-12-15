@@ -28,12 +28,18 @@ class DashboardController extends Controller
         $user = $request->user();
         $abiertos = [EstadoTurno::Pendiente->value, EstadoTurno::EnTramite->value];
 
-        $documentosQuery = $this->alcance->aplicarDocumentos(Document::query(), $user);
-        $turnosQuery = $this->alcance->aplicarTurnos(Turno::query(), $user);
+        $documentosQuery = $this->alcance->aplicarDocumentos(Document::query(), $user)
+            ->whereDoesntHave('copiaConocimiento');
+        $turnosQuery = $this->alcance->aplicarTurnos(Turno::query(), $user)
+            ->whereDoesntHave('document.copiaConocimiento');
 
         $acusesQuery = Movimiento::query()
             ->where('tipo', TipoMovimiento::Turnado->value)
-            ->where('acuse_pendiente', true);
+            ->where('acuse_pendiente', true)
+            ->whereHas(
+                'turno',
+                fn ($turnos) => $turnos->whereDoesntHave('document.copiaConocimiento'),
+            );
 
         if ($this->alcance->esAsistente($user)) {
             $responsables = $this->alcance->responsablesIds($user);
@@ -78,6 +84,7 @@ class DashboardController extends Controller
                     ->where('acuse_pendiente', true),
             ])
             ->whereIn('responsable_id', $misResponsables)
+            ->whereDoesntHave('document.copiaConocimiento')
             ->whereIn('estado', $abiertos)
             ->orderByRaw('plazo is null, plazo asc')
             ->limit(5)

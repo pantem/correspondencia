@@ -67,9 +67,7 @@ class DocumentFilters
 
         $query = $this->alcance->aplicarDocumentos($query, $request->user());
 
-        if ($this->alcance->esAsistente($request->user())) {
-            $query->whereDoesntHave('copiaConocimiento');
-        }
+        $query->whereDoesntHave('copiaConocimiento');
 
         return $query;
     }
