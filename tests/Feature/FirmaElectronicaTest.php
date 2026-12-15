@@ -149,6 +149,25 @@ class FirmaElectronicaTest extends TestCase
         $this->assertFalse(Schema::hasColumn('certificados', 'password'));
     }
 
+    public function test_usuario_ve_certificado_pendiente_en_su_sesion_y_lo_activa_desde_el_inicio(): void
+    {
+        $usuario = User::factory()->create();
+        $certificado = $this->emitirCertificado($usuario);
+
+        Sanctum::actingAs($usuario);
+
+        $this->getJson('/api/auth/me')
+            ->assertOk()
+            ->assertJsonPath('data.certificado.id', $certificado['id'])
+            ->assertJsonPath('data.certificado.estado', 'pendiente_activacion');
+
+        $this->activarCertificado($usuario, $certificado['pin']);
+
+        $this->getJson('/api/auth/me')
+            ->assertOk()
+            ->assertJsonPath('data.certificado.estado', 'vigente');
+    }
+
     public function test_usuario_activa_certificado_y_pkcs12_se_recifra_con_su_pin_de_firma(): void
     {
         $usuario = User::factory()->create();

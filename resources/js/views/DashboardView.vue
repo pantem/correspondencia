@@ -11,6 +11,18 @@ const pendientesPorArea = ref([]);
 const misTurnos = ref([]);
 const cargando = ref(true);
 const error = ref('');
+const activacion = ref({
+    pinActivacion: '',
+    pinFirma: '',
+    pinFirmaConfirmacion: '',
+    guardando: false,
+    error: '',
+    exito: '',
+});
+
+const certificado = computed(() => auth.user?.certificado ?? null);
+const requiereActivacion = computed(() => certificado.value?.estado === 'pendiente_activacion');
+const certificadoVigente = computed(() => ['vigente', 'por_vencer'].includes(certificado.value?.estado));
 
 const tarjetas = computed(() => {
     if (!kpis.value) return [];
@@ -29,6 +41,8 @@ const maximoArea = computed(() =>
 );
 
 onMounted(async () => {
+    await auth.fetchMe().catch(() => {});
+
     try {
         const { data } = await client.get('/dashboard');
         kpis.value = data.data.kpis;
@@ -48,6 +62,51 @@ function claseEstado(estado) {
         resuelto: 'bg-green-100 text-green-700',
         cancelado: 'bg-gray-100 text-gray-500',
     }[estado] || 'bg-gray-100 text-gray-600';
+}
+
+function formatoFecha(valor) {
+    if (!valor) return '—';
+    return new Date(valor).toLocaleDateString();
+}
+
+async function activarCertificado() {
+    activacion.value.error = '';
+    activacion.value.exito = '';
+
+    if (!activacion.value.pinActivacion || !activacion.value.pinFirma) {
+        activacion.value.error = 'Ingrese el PIN de activación y defina su PIN de firma.';
+        return;
+    }
+
+    if (activacion.value.pinFirma !== activacion.value.pinFirmaConfirmacion) {
+        activacion.value.error = 'La confirmación del PIN de firma no coincide.';
+        return;
+    }
+
+    activacion.value.guardando = true;
+
+    try {
+        await client.post('/certificados/activar', {
+            pin_activacion: activacion.value.pinActivacion,
+            pin_firma: activacion.value.pinFirma,
+            pin_firma_confirmation: activacion.value.pinFirmaConfirmacion,
+        });
+
+        await auth.fetchMe();
+        activacion.value.exito = 'Certificado activado. Ya puede firmar volantes con su PIN.';
+        activacion.value.pinActivacion = '';
+        activacion.value.pinFirma = '';
+        activacion.value.pinFirmaConfirmacion = '';
+    } catch (err) {
+        if (err.response?.status === 422) {
+            const errores = err.response.data.errors || {};
+            activacion.value.error = Object.values(errores).flat().join(' ');
+        } else {
+            activacion.value.error = err.response?.data?.message || 'No se pudo activar el certificado.';
+        }
+    } finally {
+        activacion.value.guardando = false;
+    }
 }
 </script>
 
@@ -70,6 +129,91 @@ function claseEstado(estado) {
         <div v-if="error" class="mt-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
             {{ error }}
         </div>
+
+        <div
+            v-if="activacion.exito"
+            class="mt-4 rounded border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700"
+        >
+            {{ activacion.exito }}
+        </div>
+
+        <section v-if="requiereActivacion" class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h2 class="font-semibold text-amber-900">Activa tu certificado de firma</h2>
+                    <p class="mt-1 text-sm text-amber-800">
+                        El administrador generó tu certificado. Ingresa el PIN de activación que te entregó y define tu
+                        PIN de firma personal.
+                    </p>
+                </div>
+                <span class="rounded-full bg-amber-200 px-3 py-1 text-xs font-semibold text-amber-900">
+                    Pendiente de activación
+                </span>
+            </div>
+
+            <div
+                v-if="activacion.error"
+                class="mt-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+            >
+                {{ activacion.error }}
+            </div>
+
+            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <label class="text-sm font-medium text-amber-900">
+                    PIN de activación
+                    <input
+                        v-model="activacion.pinActivacion"
+                        type="password"
+                        autocomplete="one-time-code"
+                        class="mt-1 w-full rounded border border-amber-300 bg-white px-3 py-2 text-sm"
+                    />
+                </label>
+                <label class="text-sm font-medium text-amber-900">
+                    PIN de firma
+                    <input
+                        v-model="activacion.pinFirma"
+                        type="password"
+                        autocomplete="new-password"
+                        class="mt-1 w-full rounded border border-amber-300 bg-white px-3 py-2 text-sm"
+                    />
+                </label>
+                <label class="text-sm font-medium text-amber-900">
+                    Confirmar PIN de firma
+                    <input
+                        v-model="activacion.pinFirmaConfirmacion"
+                        type="password"
+                        autocomplete="new-password"
+                        class="mt-1 w-full rounded border border-amber-300 bg-white px-3 py-2 text-sm"
+                    />
+                </label>
+            </div>
+
+            <p class="mt-2 text-xs text-amber-800">
+                El PIN de firma es independiente de tu contraseña de acceso y no se almacena en el sistema.
+            </p>
+
+            <button
+                type="button"
+                class="mt-3 rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+                :disabled="activacion.guardando"
+                @click="activarCertificado"
+            >
+                {{ activacion.guardando ? 'Activando…' : 'Activar certificado' }}
+            </button>
+        </section>
+
+        <section v-if="certificadoVigente" class="mt-4 rounded-lg border border-green-200 bg-green-50 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="font-semibold text-green-900">Certificado de firma activo</h2>
+                    <p class="mt-1 text-sm text-green-800">
+                        Serie <span class="font-mono">{{ certificado.serial }}</span> · Vence el
+                        {{ formatoFecha(certificado.valido_hasta) }}
+                    </p>
+                </div>
+                <span class="rounded-full bg-green-200 px-3 py-1 text-xs font-semibold text-green-900">Activo</span>
+            </div>
+        </section>
 
         <p v-if="cargando && !error" class="mt-6 text-sm text-gray-500">Cargando…</p>
 
