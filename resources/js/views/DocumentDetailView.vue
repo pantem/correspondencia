@@ -66,6 +66,8 @@ const form = reactive({
     asunto: '',
     estado: 'registrado',
     prioridad: 'normal',
+    folio_invi: '',
+    plazo: '',
     resumen: '',
     observaciones: '',
 });
@@ -81,6 +83,8 @@ async function cargar() {
             asunto: data.data.asunto,
             estado: data.data.estado,
             prioridad: data.data.prioridad,
+            folio_invi: data.data.folio_invi || '',
+            plazo: data.data.plazo || '',
             resumen: data.data.resumen || '',
             observaciones: data.data.observaciones || '',
         });
@@ -672,6 +676,14 @@ function claseMovimiento(tipo) {
                         Prioridad
                         <PrioridadSelect v-model="form.prioridad" />
                     </label>
+                    <label class="text-sm font-medium">
+                        Término / Plazo Atención
+                        <input v-model="form.plazo" type="date" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+                    </label>
+                    <label class="text-sm font-medium">
+                        Folio INVI
+                        <input v-model="form.folio_invi" type="text" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+                    </label>
                     <label class="text-sm font-medium sm:col-span-2">
                         Resumen
                         <textarea v-model="form.resumen" rows="3" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"></textarea>
@@ -708,6 +720,10 @@ function claseMovimiento(tipo) {
                         <dd>{{ doc.oficio_original || '—' }}</dd>
                     </div>
                     <div>
+                        <dt class="text-gray-500">Folio INVI</dt>
+                        <dd>{{ doc.folio_invi || '—' }}</dd>
+                    </div>
+                    <div>
                         <dt class="text-gray-500">Canal</dt>
                         <dd>{{ doc.canal_recepcion?.replace('_', ' ') || '—' }}</dd>
                     </div>
@@ -726,6 +742,10 @@ function claseMovimiento(tipo) {
                     <div>
                         <dt class="text-gray-500">Prioridad</dt>
                         <dd>{{ doc.prioridad }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500">Término / Plazo Atención</dt>
+                        <dd>{{ doc.plazo || '—' }}</dd>
                     </div>
                     <div class="sm:col-span-2">
                         <dt class="text-gray-500">Asunto</dt>

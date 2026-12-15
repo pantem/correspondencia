@@ -13,15 +13,16 @@
     ])
 
     <table class="datos">
-        @if ($documento->tipo_correspondencia || $documento->prioridad)
+        @if ($documento->tipo_correspondencia)
         <tr>
-            <td class="etiqueta">Tipo / Prioridad</td>
-            <td class="valor">
-                {{ ucfirst($documento->tipo_correspondencia ?? '—') }}
-                @if ($documento->prioridad) · Prioridad: {{ ucfirst($documento->prioridad) }} @endif
-            </td>
+            <td class="etiqueta">Tipo de correspondencia</td>
+            <td class="valor">{{ ucfirst($documento->tipo_correspondencia) }}</td>
         </tr>
         @endif
+        <tr>
+            <td class="etiqueta">Término / Plazo Atención</td>
+            <td class="valor">{{ $documento->plazo?->format('d/m/Y') ?? 'NO APLICA' }}</td>
+        </tr>
         @include('volantes.partials.documento-datos-comunes')
     </table>
 

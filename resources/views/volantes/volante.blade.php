@@ -35,7 +35,7 @@
             </td>
         </tr>
         <tr>
-            <td class="etiqueta">Término</td>
+            <td class="etiqueta">Término / Plazo Atención</td>
             <td class="valor">{{ $turno->plazo?->format('d/m/Y') ?? $documento->plazo?->format('d/m/Y') ?? 'NO APLICA' }}</td>
         </tr>
         @include('volantes.partials.documento-datos-comunes')
@@ -52,7 +52,6 @@
         @else
             Turno generado directamente.
         @endif
-        · Prioridad: {{ $documento->prioridad ?? '—' }}
         · Estado del turno: {{ ucfirst(str_replace('_', ' ', $turno->estado->value)) }}
     </div>
 

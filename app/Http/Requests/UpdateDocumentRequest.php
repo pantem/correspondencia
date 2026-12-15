@@ -27,6 +27,7 @@ class UpdateDocumentRequest extends FormRequest
             'fecha_documento' => ['sometimes', 'date'],
             'fecha_recepcion' => ['nullable', 'date'],
             'oficio_original' => ['nullable', 'string', 'max:100'],
+            'folio_invi' => ['nullable', 'string', 'max:100'],
             'remitente' => ['nullable', 'string', 'max:255'],
             'dependencia' => ['nullable', 'string', 'max:255'],
             'cargo_remitente' => ['nullable', 'string', 'max:255'],

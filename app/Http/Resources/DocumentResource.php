@@ -21,6 +21,7 @@ class DocumentResource extends JsonResource
             'fecha_documento' => $this->fecha_documento?->toDateString(),
             'fecha_recepcion' => $this->fecha_recepcion?->toDateString(),
             'oficio_original' => $this->oficio_original,
+            'folio_invi' => $this->folio_invi,
             'remitente' => $this->remitente,
             'dependencia' => $this->dependencia,
             'cargo_remitente' => $this->cargo_remitente,

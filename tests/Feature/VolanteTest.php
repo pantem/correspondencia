@@ -334,6 +334,9 @@ class VolanteTest extends TestCase
             'fecha_documento' => '2026-10-29',
             'fecha_recepcion' => '2026-10-29',
             'oficio_original' => 'INVI-099/2026',
+            'folio_invi' => 'INVI-REAL-001',
+            'prioridad' => 'urgente',
+            'plazo' => '2026-11-15',
             'remitente' => 'FRANCISCO JAVIER ANAYA ESTRELLA',
             'cargo_remitente' => 'DIRECTOR DE OBRA',
             'asunto' => 'Retiro de responsiva estructural',
@@ -376,7 +379,12 @@ class VolanteTest extends TestCase
         $this->assertStringContainsString(str_replace('-', ' / ', $folio), $html);
         $this->assertStringContainsString('FOLIO VENTANILLA', $html);
         $this->assertStringContainsString('FOLIO INVI', $html);
+        $this->assertStringContainsString('<td>INVI-REAL-001</td>', $html);
         $this->assertStringContainsString('INVI-099/2026', $html);
+        $this->assertStringContainsString('Prioridad', $html);
+        $this->assertStringContainsString('Urgente', $html);
+        $this->assertStringContainsString('Término / Plazo Atención', $html);
+        $this->assertStringContainsString('15/11/2026', $html);
         $this->assertStringContainsString('DPPVS', $html);
         $this->assertStringContainsString('Atender con prioridad', $html);
         $this->assertStringContainsString('VIV-107', $html);
@@ -396,6 +404,9 @@ class VolanteTest extends TestCase
         $folio = $this->postJson('/api/documents', [
             'tipo_correspondencia' => 'oficio',
             'fecha_documento' => '2026-10-29',
+            'folio_invi' => 'INVI-GEN-002',
+            'prioridad' => 'urgente',
+            'plazo' => '2026-12-01',
             'asunto' => 'Asunto general de prueba',
             'observaciones' => 'Observación general',
             'resumen' => 'Resumen general',
@@ -437,6 +448,11 @@ class VolanteTest extends TestCase
         $this->assertStringContainsString('Turnos del documento (1)', $html);
         $this->assertStringContainsString('Departamento Jurídico', $html);
         $this->assertStringContainsString('Observación general', $html);
+        $this->assertStringContainsString('<td>INVI-GEN-002</td>', $html);
+        $this->assertStringContainsString('Prioridad', $html);
+        $this->assertStringContainsString('Urgente', $html);
+        $this->assertStringContainsString('Término / Plazo Atención', $html);
+        $this->assertStringContainsString('01/12/2026', $html);
         $this->assertStringContainsString('Tlaxcoaque No. 8', $html);
         $this->assertStringNotContainsString('Tacubaya No. 8', $html);
         $this->assertStringNotContainsString('2026 | MARGARITA MAZA | 2026', $html);

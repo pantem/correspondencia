@@ -14,6 +14,10 @@
     <td class="valor">{{ $documento->oficio_original ?: 'S/N' }}</td>
 </tr>
 <tr>
+    <td class="etiqueta">Prioridad</td>
+    <td class="valor">{{ ucfirst($documento->prioridad ?? '—') }}</td>
+</tr>
+<tr>
     <td class="etiqueta">Asunto</td>
     <td class="valor"><strong>{{ $documento->asunto }}</strong></td>
 </tr>

@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
     'fecha_documento',
     'fecha_recepcion',
     'oficio_original',
+    'folio_invi',
     'remitente',
     'dependencia',
     'cargo_remitente',

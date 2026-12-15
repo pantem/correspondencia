@@ -104,6 +104,29 @@ class DocumentRegistrationTest extends TestCase
         $this->assertNotSame('DO-999', $response->json('data.folio'));
     }
 
+    public function test_registra_folio_invi_y_termino_plazo_atencion(): void
+    {
+        Sanctum::actingAs($this->oficialia());
+
+        $response = $this->postJson('/api/documents', $this->payloadDocumento([
+            'folio_invi' => 'INVI-123/2027',
+            'plazo' => '2027-01-31',
+        ]));
+
+        $response
+            ->assertCreated()
+            ->assertJsonPath('data.folio_invi', 'INVI-123/2027')
+            ->assertJsonPath('data.plazo', '2027-01-31');
+
+        $this->assertDatabaseHas('documents', [
+            'folio_invi' => 'INVI-123/2027',
+        ]);
+        $this->assertSame(
+            '2027-01-31',
+            Document::query()->where('folio_invi', 'INVI-123/2027')->firstOrFail()->plazo->toDateString(),
+        );
+    }
+
     public function test_usuario_sin_permiso_no_puede_registrar(): void
     {
         Sanctum::actingAs($this->soloConsulta());

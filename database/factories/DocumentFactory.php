@@ -26,6 +26,7 @@ class DocumentFactory extends Factory
             'fecha_documento' => now()->subDays(3)->toDateString(),
             'fecha_recepcion' => now()->toDateString(),
             'oficio_original' => 'OF-'.fake()->unique()->numberBetween(1, 99999),
+            'folio_invi' => 'INVI-'.fake()->unique()->numberBetween(1, 99999),
             'remitente' => fake()->name(),
             'dependencia' => fake()->company(),
             'cargo_remitente' => fake()->jobTitle(),

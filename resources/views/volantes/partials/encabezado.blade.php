@@ -43,7 +43,7 @@
     <tbody>
         <tr>
             <td>{{ $folioFormateado }}</td>
-            <td>{{ $documento->oficio_original ?: 'NO APLICA' }}</td>
+            <td>{{ $documento->folio_invi ?: $documento->oficio_original ?: 'NO APLICA' }}</td>
             <td>{{ $documento->fecha_recepcion?->format('d/m/Y') ?? $documento->fecha_documento?->format('d/m/Y') ?? '—' }}</td>
         </tr>
     </tbody>

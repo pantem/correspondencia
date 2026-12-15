@@ -13,6 +13,7 @@ const form = reactive({
     fecha_documento: new Date().toISOString().slice(0, 10),
     fecha_recepcion: new Date().toISOString().slice(0, 10),
     oficio_original: '',
+    folio_invi: '',
     remitente: '',
     dependencia: '',
     cargo_remitente: '',
@@ -25,6 +26,7 @@ const form = reactive({
     anexos: '',
     canal_recepcion: 'correo',
     prioridad: 'normal',
+    plazo: '',
     area_id: '',
     datos_extra: '',
 });
@@ -52,6 +54,8 @@ async function submit() {
     if (form.area_id) payload.area_id = Number(form.area_id);
     if (!payload.fecha_recepcion) delete payload.fecha_recepcion;
     if (!payload.oficio_original) delete payload.oficio_original;
+    if (!payload.folio_invi) delete payload.folio_invi;
+    if (!payload.plazo) delete payload.plazo;
     if (!payload.remitente) delete payload.remitente;
     if (!payload.dependencia) delete payload.dependencia;
     if (!payload.cargo_remitente) delete payload.cargo_remitente;
@@ -112,6 +116,11 @@ async function submit() {
                     <input v-model="form.oficio_original" type="text" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" placeholder="DO-001/2027" />
                 </label>
                 <label class="text-sm font-medium">
+                    Folio INVI
+                    <input v-model="form.folio_invi" type="text" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" placeholder="INVI-001/2027" />
+                    <span v-if="errores.folio_invi" class="mt-1 block text-xs text-red-600">{{ errores.folio_invi[0] }}</span>
+                </label>
+                <label class="text-sm font-medium">
                     Canal de recepción
                     <select v-model="form.canal_recepcion" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm">
                         <option v-for="c in canales" :key="c" :value="c">{{ c.replace('_', ' ') }}</option>
@@ -165,6 +174,11 @@ async function submit() {
                 <label class="text-sm font-medium">
                     Prioridad
                     <PrioridadSelect v-model="form.prioridad" />
+                </label>
+                <label class="text-sm font-medium">
+                    Término / Plazo Atención
+                    <input v-model="form.plazo" type="date" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+                    <span v-if="errores.plazo" class="mt-1 block text-xs text-red-600">{{ errores.plazo[0] }}</span>
                 </label>
                 <!--label class="text-sm font-medium sm:col-span-2">
                     Datos especializados (JSON, opcional)

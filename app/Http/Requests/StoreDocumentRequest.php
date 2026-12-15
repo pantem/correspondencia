@@ -26,6 +26,7 @@ class StoreDocumentRequest extends FormRequest
             'fecha_documento' => ['required', 'date'],
             'fecha_recepcion' => ['nullable', 'date', 'after_or_equal:fecha_documento'],
             'oficio_original' => ['nullable', 'string', 'max:100'],
+            'folio_invi' => ['nullable', 'string', 'max:100'],
             'remitente' => ['nullable', 'string', 'max:255'],
             'dependencia' => ['nullable', 'string', 'max:255'],
             'cargo_remitente' => ['nullable', 'string', 'max:255'],
