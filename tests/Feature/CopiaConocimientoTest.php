@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Area;
 use App\Models\CopiaConocimiento;
 use App\Models\Document;
+use App\Models\FolioContador;
 use App\Models\Movimiento;
 use App\Models\Role;
 use App\Models\Titular;
@@ -359,8 +360,13 @@ class CopiaConocimientoTest extends TestCase
         $this->assertNotNull($copia->document_id);
         $this->assertDatabaseHas('documents', [
             'id' => $copia->document_id,
+            'folio' => 'CC-'.$copia->folio,
             'folio_invi' => $copia->folio,
         ]);
+        $this->assertSame(
+            0,
+            (int) (FolioContador::query()->where('anio', now()->year)->value('ultimo_folio') ?? 0),
+        );
         $this->assertDatabaseHas('turnos', [
             'document_id' => $copia->document_id,
             'tipo_asignacion' => 'conocimiento',
@@ -388,6 +394,16 @@ class CopiaConocimientoTest extends TestCase
             ->assertJsonPath('data.kpis.documentos', 0)
             ->assertJsonPath('data.kpis.turnos_pendientes', 0)
             ->assertJsonPath('data.kpis.acuses_pendientes', 0);
+
+        Sanctum::actingAs($this->oficialia());
+
+        $this->postJson('/api/documents', [
+            'tipo_correspondencia' => 'oficio',
+            'fecha_documento' => now()->toDateString(),
+            'asunto' => 'Documento atendible posterior a la copia',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.folio', sprintf('0001-%d', now()->year));
     }
 
     public function test_solo_admin_con_permiso_turnar_puede_turnar_una_copia(): void

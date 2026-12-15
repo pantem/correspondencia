@@ -3,7 +3,9 @@
 namespace App\Actions;
 
 use App\Enums\CanalRecepcion;
+use App\Enums\EstadoDocumento;
 use App\Enums\RecepcionCopia;
+use App\Enums\SentidoCorrespondencia;
 use App\Enums\TipoArchivo;
 use App\Enums\TipoAsignacion;
 use App\Models\CopiaConocimiento;
@@ -19,7 +21,6 @@ use Illuminate\Support\Facades\DB;
 class TurnarCopiaConocimiento
 {
     public function __construct(
-        private CrearDocumento $crearDocumento,
         private TurnarDocumento $turnarDocumento,
         private AuditService $auditoria,
     ) {}
@@ -27,8 +28,9 @@ class TurnarCopiaConocimiento
     /**
      * Turna una copia de conocimiento, siempre y solo como conocimiento,
      * hacia un titular destino. Al primer turnado se crea y vincula un
-     * documento de Correspondencia para reutilizar volante, historial,
-     * acuse digitalizado y firma electrónica existentes.
+     * documento interno con folio propio de copia, sin consumir la
+     * numeración general de documentos atendibles, para reutilizar
+     * volante, historial, acuse digitalizado y firma electrónica.
      *
      * @param  array{area_id?: int|null, responsable_id: int, instrucciones?: string|null}  $datos
      * @return Collection<int, Turno>
@@ -89,8 +91,10 @@ class TurnarCopiaConocimiento
             'copia_folio' => $copia->folio,
         ], fn (mixed $valor): bool => $valor !== null && $valor !== '');
 
-        $documento = $this->crearDocumento->handle([
-            'sentido' => 'recibida',
+        $documento = Document::create([
+            'folio' => $this->folioParaDocumento($copia),
+            'anio' => $copia->fecha?->year ?? now()->year,
+            'sentido' => SentidoCorrespondencia::Recibida->value,
             'tipo_correspondencia' => $this->tipoCorrespondenciaPorDefecto(),
             'fecha_documento' => $copia->fecha?->toDateString(),
             'fecha_recepcion' => $copia->fecha?->toDateString(),
@@ -105,8 +109,19 @@ class TurnarCopiaConocimiento
                 ? CanalRecepcion::Correo->value
                 : CanalRecepcion::Fisico->value,
             'prioridad' => 'normal',
+            'estado' => EstadoDocumento::Registrado->value,
             'datos_extra' => $datosExtra !== [] ? $datosExtra : null,
-        ], $usuario, $request);
+            'user_id' => $usuario->id,
+        ]);
+
+        $this->auditoria->registrar(
+            $usuario,
+            'documento.creado',
+            $documento,
+            null,
+            $documento->toArray(),
+            $request,
+        );
 
         $documento->archivos()->create([
             'tipo' => TipoArchivo::Original,
@@ -120,6 +135,21 @@ class TurnarCopiaConocimiento
         ]);
 
         return $documento;
+    }
+
+    private function folioParaDocumento(CopiaConocimiento $copia): string
+    {
+        $base = preg_replace('/[^A-Za-z0-9-]+/', '-', $copia->folio) ?: 'copia';
+        $base = trim($base, '-');
+        $baseFolio = 'CC-'.($base !== '' ? $base : 'copia');
+        $folio = $baseFolio;
+        $sufijo = 2;
+
+        while (Document::query()->where('folio', $folio)->exists()) {
+            $folio = $baseFolio.'-'.$sufijo++;
+        }
+
+        return $folio;
     }
 
     private function tipoCorrespondenciaPorDefecto(): string
