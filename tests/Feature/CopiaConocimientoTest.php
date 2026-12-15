@@ -422,7 +422,14 @@ class CopiaConocimientoTest extends TestCase
 
         $this->getJson('/api/copias-conocimiento')
             ->assertOk()
-            ->assertJsonPath('data.0.id', $copia->id);
+            ->assertJsonPath('data.0.id', $copia->id)
+            ->assertJsonPath('data.0.turnada', true)
+            ->assertJsonPath('data.0.acuse_pendiente', true)
+            ->assertJsonPath('data.0.firmada', false);
+
+        $this->getJson('/api/documents')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
 
         $this->getJson('/api/copias-conocimiento/'.$copia->id.'/historial')
             ->assertOk()
@@ -445,6 +452,11 @@ class CopiaConocimientoTest extends TestCase
             ->assertJsonPath('data.serial', $certificado['serial']);
 
         Sanctum::actingAs($titularUser);
+
+        $this->getJson('/api/copias-conocimiento')
+            ->assertOk()
+            ->assertJsonPath('data.0.acuse_pendiente', false)
+            ->assertJsonPath('data.0.firmada', true);
 
         $this->getJson('/api/copias-conocimiento/'.$copia->id.'/historial')
             ->assertOk()
@@ -490,5 +502,46 @@ class CopiaConocimientoTest extends TestCase
             ]],
         ])->assertCreated()
             ->assertJsonPath('data.0.tipo_asignacion', 'conocimiento');
+    }
+
+    public function test_admin_ve_y_genera_el_volante_de_la_copia_turnada(): void
+    {
+        Storage::fake('local');
+
+        [, $titularUser, $asistente] = $this->crearGrupo();
+        $copia = $this->crearCopia();
+
+        $admin = $this->admin();
+        Sanctum::actingAs($admin);
+        $this->postJson('/api/copias-conocimiento/'.$copia->id.'/turnos', [
+            'responsable_id' => $titularUser->id,
+        ])->assertCreated();
+
+        $turno = Turno::query()->firstOrFail();
+        $volante = Volante::query()->where('turno_id', $turno->id)->firstOrFail();
+
+        $historial = $this->getJson('/api/copias-conocimiento/'.$copia->id.'/historial')
+            ->assertOk()
+            ->assertJsonPath('data.0.volantes.0.id', $volante->id)
+            ->assertJsonPath('data.0.volantes.0.version', 1)
+            ->assertJsonPath('data.0.volantes.0.emitido_por.id', $admin->id);
+
+        $this->assertNotEmpty($historial->json('data.0.volantes.0.url_pdf'));
+
+        $this->get('/api/volantes/'.$volante->id.'/pdf')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->postJson('/api/turnos/'.$turno->id.'/volantes')
+            ->assertCreated()
+            ->assertJsonPath('data.version', 2);
+
+        Sanctum::actingAs($asistente);
+
+        $this->get('/api/volantes/'.$volante->id.'/pdf')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->postJson('/api/turnos/'.$turno->id.'/volantes')->assertForbidden();
     }
 }

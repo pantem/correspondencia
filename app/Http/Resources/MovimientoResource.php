@@ -24,6 +24,7 @@ class MovimientoResource extends JsonResource
             'fecha' => $this->fecha,
             'acuse_pendiente' => $this->acuse_pendiente,
             'archivos' => ArchivoResource::collection($this->whenLoaded('archivos')),
+            'volantes' => VolanteResource::collection($this->whenLoaded('volantes')),
             'firma_electronica' => $this->when(
                 $this->relationLoaded('firmaElectronica'),
                 fn () => $this->firmaElectronica !== null

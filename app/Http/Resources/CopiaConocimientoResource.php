@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\TipoMovimiento;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -12,6 +13,13 @@ class CopiaConocimientoResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $turnos = $this->document?->relationLoaded('turnos')
+            ? $this->document->turnos
+            : collect();
+        $movimientos = $turnos->flatMap(
+            fn ($turno) => $turno->relationLoaded('movimientos') ? $turno->movimientos : collect(),
+        );
+
         return [
             'id' => $this->id,
             'folio' => $this->folio,
@@ -30,6 +38,13 @@ class CopiaConocimientoResource extends JsonResource
             'mime_type' => $this->mime_type,
             'sha256' => $this->sha256,
             'document_id' => $this->document_id,
+            'turnada' => $this->document_id !== null,
+            'acuse_pendiente' => $movimientos->contains(
+                fn ($movimiento) => $movimiento->tipo === TipoMovimiento::Turnado && $movimiento->acuse_pendiente,
+            ),
+            'firmada' => $movimientos->contains(
+                fn ($movimiento) => $movimiento->relationLoaded('firmaElectronica') && $movimiento->firmaElectronica !== null,
+            ),
             'document' => new DocumentResource($this->whenLoaded('document')),
             'user' => new UserResource($this->whenLoaded('user')),
             'archivo_url' => route('copias-conocimiento.archivo', $this->id),

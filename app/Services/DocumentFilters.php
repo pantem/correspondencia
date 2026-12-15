@@ -65,6 +65,12 @@ class DocumentFilters
             $request,
         );
 
-        return $this->alcance->aplicarDocumentos($query, $request->user());
+        $query = $this->alcance->aplicarDocumentos($query, $request->user());
+
+        if ($this->alcance->esAsistente($request->user())) {
+            $query->whereDoesntHave('copiaConocimiento');
+        }
+
+        return $query;
     }
 }

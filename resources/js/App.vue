@@ -122,7 +122,7 @@ function cerrarMenu() {
                     Registrar
                 </RouterLink>
 
-                <template v-if="auth.has('documents.view') && !auth.user?.es_asistente">
+                <template v-if="auth.has('documents.view')">
                     <p class="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-accent-300">
                         Copia de conocimiento
                     </p>

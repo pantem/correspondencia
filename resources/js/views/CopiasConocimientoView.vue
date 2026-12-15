@@ -12,7 +12,7 @@ const iconoConsultar = 'm21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5
 const iconoSubir = 'M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 8.25 12 3.75 7.5 8.25M12 3.75v12';
 
 const auth = useAuthStore();
-const puedeRegistrar = computed(() => auth.has('documents.upload'));
+const puedeRegistrar = computed(() => auth.has('documents.upload') && !auth.user?.es_asistente);
 const puedeTurnarCopia = computed(() => Boolean(auth.user?.roles?.some((rol) => rol.slug === 'admin') && auth.has('documents.turn')));
 const tab = ref(puedeRegistrar.value ? 'registrar' : 'consultas');
 const form = reactive({
@@ -56,6 +56,7 @@ const cargandoHistorialCopia = ref(false);
 const errorHistorialCopia = ref('');
 const acuseInputsCopia = ref({});
 const subiendoAcuseCopia = ref({});
+const generandoVolanteCopia = ref({});
 const firmaCopia = reactive({
     abierta: false,
     movimientoId: null,
@@ -314,6 +315,36 @@ async function subirAcuseCopia(movimientoId, event) {
         if (acuseInputsCopia.value[movimientoId]) {
             acuseInputsCopia.value[movimientoId].value = '';
         }
+    }
+}
+
+function volanteActual(mov) {
+    return [...(mov.volantes || [])].sort((a, b) => b.id - a.id)[0] ?? null;
+}
+
+async function generarVolanteCopia(mov) {
+    if (!mov.turno_id) return;
+
+    generandoVolanteCopia.value[mov.turno_id] = true;
+
+    try {
+        await client.post(`/turnos/${mov.turno_id}/volantes`);
+        await cargarHistorialCopia();
+    } catch (err) {
+        errorHistorialCopia.value = err.response?.data?.message || 'No se pudo generar el volante.';
+    } finally {
+        generandoVolanteCopia.value[mov.turno_id] = false;
+    }
+}
+
+async function descargarVolanteCopia(volante) {
+    try {
+        await descargar(
+            `/volantes/${volante.id}/pdf`,
+            `volante-${copiaHistorial.value.folio}-v${volante.version}.pdf`,
+        );
+    } catch {
+        errorHistorialCopia.value = 'No se pudo descargar el volante.';
     }
 }
 
@@ -711,15 +742,16 @@ onMounted(() => {
                             <th class="px-4 py-3">Procedencia</th>
                             <th class="px-4 py-3">Remitente</th>
                             <th class="px-4 py-3">Asunto</th>
+                            <th class="px-4 py-3">Estado</th>
                             <th class="px-4 py-3 text-right">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr v-if="cargandoLista">
-                            <td colspan="6" class="px-4 py-6 text-center text-gray-500">Cargando…</td>
+                            <td colspan="7" class="px-4 py-6 text-center text-gray-500">Cargando…</td>
                         </tr>
                         <tr v-else-if="!copias.length">
-                            <td colspan="6" class="px-4 py-6 text-center text-gray-500">No hay copias registradas.</td>
+                            <td colspan="7" class="px-4 py-6 text-center text-gray-500">No hay copias registradas.</td>
                         </tr>
                         <tr
                             v-for="copia in copias"
@@ -731,6 +763,32 @@ onMounted(() => {
                             <td class="px-4 py-3">{{ copia.procedencia }}</td>
                             <td class="px-4 py-3">{{ copia.remitente }}</td>
                             <td class="max-w-xs truncate px-4 py-3" :title="copia.asunto">{{ copia.asunto }}</td>
+                            <td class="px-4 py-3">
+                                <span
+                                    v-if="!copia.document_id"
+                                    class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600"
+                                >
+                                    Sin turnar
+                                </span>
+                                <span
+                                    v-else-if="copia.firmada"
+                                    class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800"
+                                >
+                                    Firmada
+                                </span>
+                                <span
+                                    v-else-if="copia.acuse_pendiente"
+                                    class="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-800"
+                                >
+                                    Acuse pendiente
+                                </span>
+                                <span
+                                    v-else
+                                    class="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800"
+                                >
+                                    Acuse cargado
+                                </span>
+                            </td>
                             <td class="px-4 py-3">
                                 <div class="flex justify-end gap-3">
                                     <button type="button" class="text-primary-700 hover:underline" @click="ver(copia)">
@@ -875,6 +933,14 @@ onMounted(() => {
                         @click="abrirHistorial(seleccionada)"
                     >
                         Historial
+                    </button>
+                    <button
+                        v-if="seleccionada.document_id"
+                        type="button"
+                        class="rounded border border-primary-300 px-4 py-2 text-sm font-medium text-primary-700 hover:bg-primary-50"
+                        @click="abrirHistorial(seleccionada)"
+                    >
+                        Volante del turno
                     </button>
                     <button
                         type="button"
@@ -1047,6 +1113,50 @@ onMounted(() => {
                                     </button>
                                 </li>
                             </ul>
+                            <div
+                                v-if="volanteActual(mov)"
+                                class="flex w-full flex-wrap items-center gap-2 rounded border border-primary-100 bg-primary-50/50 px-3 py-2 text-xs"
+                            >
+                                <span class="font-medium text-primary-800">
+                                    Volante v{{ volanteActual(mov).version }}
+                                </span>
+                                <span class="text-gray-500">
+                                    Emitido por {{ volanteActual(mov).emitido_por?.name || '—' }}
+                                    · {{ volanteActual(mov).emitido_at ? new Date(volanteActual(mov).emitido_at).toLocaleString() : '' }}
+                                </span>
+                                <button
+                                    type="button"
+                                    class="rounded border px-2 py-1 text-primary-700 hover:bg-white"
+                                    @click="abrirEnNuevaVentana(`/volantes/${volanteActual(mov).id}/pdf`)"
+                                >
+                                    Ver PDF
+                                </button>
+                                <button
+                                    type="button"
+                                    class="rounded border px-2 py-1 text-gray-700 hover:bg-white"
+                                    @click="descargarVolanteCopia(volanteActual(mov))"
+                                >
+                                    Descargar
+                                </button>
+                                <button
+                                    v-if="auth.has('turns.update') && !auth.user?.es_asistente && ['pendiente', 'en_tramite'].includes(mov.turno?.estado)"
+                                    type="button"
+                                    class="rounded border px-2 py-1 text-gray-700 hover:bg-white disabled:opacity-50"
+                                    :disabled="generandoVolanteCopia[mov.turno_id]"
+                                    @click="generarVolanteCopia(mov)"
+                                >
+                                    {{ generandoVolanteCopia[mov.turno_id] ? 'Generando…' : 'Nueva versión' }}
+                                </button>
+                            </div>
+                            <button
+                                v-else-if="auth.has('turns.update') && !auth.user?.es_asistente && ['pendiente', 'en_tramite'].includes(mov.turno?.estado)"
+                                type="button"
+                                class="rounded border px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                                :disabled="generandoVolanteCopia[mov.turno_id]"
+                                @click="generarVolanteCopia(mov)"
+                            >
+                                {{ generandoVolanteCopia[mov.turno_id] ? 'Generando…' : 'Generar volante' }}
+                            </button>
                         </div>
 
                         <div v-if="mov.firma_electronica" class="mt-3 rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">

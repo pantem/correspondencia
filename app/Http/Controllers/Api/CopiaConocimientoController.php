@@ -31,7 +31,7 @@ class CopiaConocimientoController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $query = CopiaConocimiento::query()
-            ->with(['user:id,name', 'document:id,folio,asunto,estado'])
+            ->with(['user:id,name', 'document:id,folio,asunto,estado', 'document.turnos:id,document_id,tipo_asignacion,estado,responsable_id', 'document.turnos.movimientos:id,turno_id,tipo,acuse_pendiente', 'document.turnos.movimientos.firmaElectronica:id,movimiento_id'])
             ->latest('fecha')
             ->latest('id');
 
@@ -83,14 +83,14 @@ class CopiaConocimientoController extends Controller
             $request,
         );
 
-        return new CopiaConocimientoResource($copia->load(['user:id,name', 'document:id,folio,asunto,estado']));
+        return new CopiaConocimientoResource($copia->load(['user:id,name', 'document:id,folio,asunto,estado', 'document.turnos:id,document_id,tipo_asignacion,estado,responsable_id', 'document.turnos.movimientos:id,turno_id,tipo,acuse_pendiente', 'document.turnos.movimientos.firmaElectronica:id,movimiento_id']));
     }
 
     public function show(Request $request, CopiaConocimiento $copia): CopiaConocimientoResource
     {
         $this->autorizarCopiaVisible($request, $copia);
 
-        return new CopiaConocimientoResource($copia->load(['user:id,name', 'document:id,folio,asunto,estado']));
+        return new CopiaConocimientoResource($copia->load(['user:id,name', 'document:id,folio,asunto,estado', 'document.turnos:id,document_id,tipo_asignacion,estado,responsable_id', 'document.turnos.movimientos:id,turno_id,tipo,acuse_pendiente', 'document.turnos.movimientos.firmaElectronica:id,movimiento_id']));
     }
 
     public function archivo(Request $request, CopiaConocimiento $copia): StreamedResponse
@@ -151,7 +151,7 @@ class CopiaConocimientoController extends Controller
                 'usuarioOrigen:id,name',
                 'responsableAnterior:id,name',
                 'archivos.uploader:id,name',
-                'volantes',
+                'volantes.emisor:id,name',
                 'firmaElectronica.firmante:id,name',
                 'firmaElectronica.titular:id,nombre',
                 'firmaElectronica.certificado',
