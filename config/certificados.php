@@ -7,12 +7,13 @@ return [
     | Disco privado de certificados
     |--------------------------------------------------------------------------
     |
-    | Los contenedores PKCS#12 (.p12/.pfx) se guardan fuera de public/ en el
-    | disco privado local (storage/app/private).
+    | Los contenedores PKCS#12 (.p12/.pfx) se guardan fuera de public/ en un
+    | disco privado. En despliegues con almacenamiento efímero (Render), usar
+    | el mismo disco persistente (S3/R2) configurado para los documentos.
     |
     */
 
-    'disk' => env('CERTIFICADOS_DISK', 'local'),
+    'disk' => env('CERTIFICADOS_DISK', env('FILESYSTEM_DISK', 'local')),
 
     /*
     |--------------------------------------------------------------------------

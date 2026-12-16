@@ -64,6 +64,8 @@ services:
         value: stderr
       - key: FILESYSTEM_DISK
         value: s3
+      - key: CERTIFICADOS_DISK
+        value: s3
       - key: AWS_BUCKET
         value: oficios
       - key: AWS_ENDPOINT
