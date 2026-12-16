@@ -31,6 +31,10 @@ class MovimientoResource extends JsonResource
                     ? new FirmaElectronicaResource($this->firmaElectronica)
                     : null,
             ),
+            'acuse_url' => $this->when(
+                $this->relationLoaded('firmaElectronica') && $this->firmaElectronica !== null,
+                fn () => route('movimientos.acuse.show', $this->id),
+            ),
             'puede_firmar' => $request->user()
                 ? app(FirmaElectronicaService::class)->puedeFirmar($request->user(), $this->resource)
                 : false,

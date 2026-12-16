@@ -9,8 +9,8 @@
     @include('volantes.partials.pie')
 
     @include('volantes.partials.encabezado', [
-        'tituloVolante' => 'VOLANTE DE TURNO',
-        'subtituloVolante' => 'Versión '.$version.' · '.($origen->value === 'recepcion_inicial' ? 'Recepción inicial en Oficialía de Partes' : 'Turnado interno (no constituye nueva recepción)'),
+        'tituloVolante' => $tituloVolante ?? 'VOLANTE DE TURNO',
+        'subtituloVolante' => $subtituloVolante ?? 'Versión '.$version.' · '.($origen->value === 'recepcion_inicial' ? 'Recepción inicial en Oficialía de Partes' : 'Turnado interno (no constituye nueva recepción)'),
     ])
 
     <table class="datos">
@@ -56,6 +56,8 @@
     </div>
 
     @include('volantes.partials.archivos-qr')
+
+    @include('volantes.partials.firma-electronica', ['firmaElectronica' => $firmaElectronica ?? null])
 
     <div class="emision-meta">
         Volante v{{ $version }} del turno #{{ $turno->id }} · Emitido por {{ $emitidoPor->name }} el {{ $emitidoAt->format('d/m/Y H:i') }}

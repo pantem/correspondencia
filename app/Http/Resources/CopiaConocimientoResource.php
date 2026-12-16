@@ -19,6 +19,9 @@ class CopiaConocimientoResource extends JsonResource
         $movimientos = $turnos->flatMap(
             fn ($turno) => $turno->relationLoaded('movimientos') ? $turno->movimientos : collect(),
         );
+        $movimientoFirmado = $movimientos->first(
+            fn ($movimiento) => $movimiento->relationLoaded('firmaElectronica') && $movimiento->firmaElectronica !== null,
+        );
 
         return [
             'id' => $this->id,
@@ -42,9 +45,10 @@ class CopiaConocimientoResource extends JsonResource
             'acuse_pendiente' => $movimientos->contains(
                 fn ($movimiento) => $movimiento->tipo === TipoMovimiento::Turnado && $movimiento->acuse_pendiente,
             ),
-            'firmada' => $movimientos->contains(
-                fn ($movimiento) => $movimiento->relationLoaded('firmaElectronica') && $movimiento->firmaElectronica !== null,
-            ),
+            'firmada' => $movimientoFirmado !== null,
+            'acuse_url' => $movimientoFirmado !== null
+                ? route('movimientos.acuse.show', $movimientoFirmado->id)
+                : null,
             'document' => new DocumentResource($this->whenLoaded('document')),
             'user' => new UserResource($this->whenLoaded('user')),
             'archivo_url' => route('copias-conocimiento.archivo', $this->id),

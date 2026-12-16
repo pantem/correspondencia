@@ -382,6 +382,30 @@
         word-break: break-word;
     }
 
+    .firma-electronica {
+        margin-top: 8px;
+        border: 1px solid #a7f3d0;
+        background: #ecfdf5;
+        padding: 7px 9px;
+        font-size: 7.8pt;
+        line-height: 1.4;
+        color: #064e3b;
+    }
+
+    .firma-electronica .firma-titulo {
+        color: #065f46;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        margin-bottom: 3px;
+    }
+
+    .firma-electronica .firma-hash {
+        font-size: 6.8pt;
+        word-wrap: break-word;
+        word-break: break-all;
+    }
+
     .emision-meta {
         margin-top: 8px;
         font-size: 7pt;

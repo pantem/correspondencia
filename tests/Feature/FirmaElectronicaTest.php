@@ -222,6 +222,75 @@ class FirmaElectronicaTest extends TestCase
             ->assertJsonPath('data.0.puede_firmar', false);
     }
 
+    public function test_acuse_firmado_se_consulta_como_pdf_desde_movimiento_y_turno(): void
+    {
+        [$titular, $titularUser, $asistente] = $this->crearGrupo();
+        $certificado = $this->emitirCertificado($asistente);
+        $this->activarCertificado($asistente, $certificado['pin']);
+
+        $turno = $this->crearTurnoPara($titularUser);
+        $movimiento = $this->movimientoTurnado($turno);
+
+        Sanctum::actingAs($asistente);
+
+        $this->get('/api/movimientos/'.$movimiento->id.'/acuse')
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'El volante aún no ha sido firmado electrónicamente.');
+        $this->get('/api/turnos/'.$turno->id.'/acuse')
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'El volante del turno aún no ha sido firmado electrónicamente.');
+
+        $this->postJson('/api/movimientos/'.$movimiento->id.'/firma', [
+            'pin' => self::PIN_FIRMA,
+        ])->assertCreated();
+
+        $acuseMovimiento = $this->get('/api/movimientos/'.$movimiento->id.'/acuse');
+        $acuseMovimiento->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('inline; filename="acuse-', $acuseMovimiento->headers->get('content-disposition'));
+        $this->assertStringStartsWith('%PDF', $acuseMovimiento->getContent());
+
+        $acuseTurno = $this->get('/api/turnos/'.$turno->id.'/acuse');
+        $acuseTurno->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF', $acuseTurno->getContent());
+
+        $this->getJson('/api/documents/'.$turno->document->folio.'/turnos')
+            ->assertOk()
+            ->assertJsonPath('data.0.firmado', true)
+            ->assertJsonPath('data.0.acuse_url', route('turnos.acuse.show', $turno));
+
+        $this->getJson('/api/documents/'.$turno->document->folio.'/historial')
+            ->assertOk()
+            ->assertJsonPath('data.0.acuse_url', route('movimientos.acuse.show', $movimiento));
+
+        $this->getJson('/api/turnos')
+            ->assertOk()
+            ->assertJsonPath('data.0.firmado', true)
+            ->assertJsonPath('data.0.acuse_url', route('turnos.acuse.show', $turno));
+    }
+
+    public function test_acuse_firmado_requiere_permiso_y_acceso_al_turno(): void
+    {
+        [$titular, $titularUser, $asistente] = $this->crearGrupo();
+        $certificado = $this->emitirCertificado($asistente);
+        $this->activarCertificado($asistente, $certificado['pin']);
+
+        $turno = $this->crearTurnoPara($titularUser);
+        $movimiento = $this->movimientoTurnado($turno);
+
+        Sanctum::actingAs($asistente);
+        $this->postJson('/api/movimientos/'.$movimiento->id.'/firma', [
+            'pin' => self::PIN_FIRMA,
+        ])->assertCreated();
+
+        $sinPermiso = User::factory()->create();
+
+        Sanctum::actingAs($sinPermiso);
+        $this->get('/api/movimientos/'.$movimiento->id.'/acuse')->assertForbidden();
+        $this->get('/api/turnos/'.$turno->id.'/acuse')->assertForbidden();
+    }
+
     public function test_segundo_asistente_ve_el_volante_firmado_y_no_puede_refirmar(): void
     {
         [$titular, $titularUser, $asistente] = $this->crearGrupo();

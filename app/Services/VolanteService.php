@@ -102,6 +102,84 @@ class VolanteService
     }
 
     /**
+     * PDF del volante de turno firmado electrónicamente, que se consulta como
+     * acuse de recibo. Se genera al vuelo a partir del volante vigente y de la
+     * evidencia de firma para no alterar el volante original almacenado.
+     */
+    public function generarAcuseFirmado(Movimiento $movimiento): string
+    {
+        $movimiento->loadMissing([
+            'usuarioOrigen:id,name',
+            'firmaElectronica.firmante:id,name',
+            'firmaElectronica.titular:id,nombre',
+            'volantes.emisor:id,name',
+        ]);
+
+        abort_if(
+            $movimiento->firmaElectronica === null,
+            409,
+            'El volante aún no ha sido firmado electrónicamente.',
+        );
+
+        $turno = $movimiento->turno()->with([
+            'document:id,folio,sentido,tipo_correspondencia,asunto,fecha_documento,fecha_recepcion,oficio_original,folio_invi,remitente,dependencia,cargo_remitente,resumen,observaciones,anexos,canal_recepcion,prioridad,plazo,estado,area_id,user_id,anio,datos_extra',
+            'document.archivos',
+            'document.area:id,nombre,siglas',
+            'areaDestino:id,nombre,siglas',
+            'responsable:id,name',
+            'turnadoPor:id,name',
+        ])->findOrFail($movimiento->turno_id);
+
+        $movimiento->setRelation('turno', $turno);
+
+        $volante = $movimiento->volantes->sortByDesc('version')->first()
+            ?? $turno->volantes()->with('emisor:id,name')->orderByDesc('version')->first();
+
+        abort_if(
+            $volante === null,
+            409,
+            'El turno no cuenta con un volante para generar el acuse.',
+        );
+
+        $origen = $volante->origen;
+        $version = $volante->version;
+        $emitidoPor = $volante->emisor ?? $movimiento->usuarioOrigen;
+        $emitidoAt = $volante->emitido_at ?? now();
+
+        $qrImagen = $this->generarQrBase64(route('movimientos.acuse.show', $movimiento), 130, 4);
+
+        $archivosQr = $turno->document->archivos->map(function ($archivo) use ($turno): array {
+            return [
+                'titulo' => $archivo->original_name,
+                'qrImagen' => $this->generarQrBase64(
+                    route('documents.archivos.show', ['document' => $turno->document, 'archivo' => $archivo]),
+                    90,
+                    2,
+                ),
+            ];
+        })->all();
+
+        $html = view('volantes.volante', [
+            'turno' => $turno,
+            'documento' => $turno->document,
+            'folioFormateado' => $this->formatearFolio($turno->document->folio),
+            'movimiento' => $movimiento,
+            'origen' => $origen,
+            'version' => $version,
+            'emitidoPor' => $emitidoPor,
+            'emitidoAt' => $emitidoAt,
+            'qrImagen' => $qrImagen,
+            'archivosQr' => $archivosQr,
+            'logos' => $this->cargarLogos(),
+            'tituloVolante' => 'ACUSE DE RECIBO',
+            'subtituloVolante' => 'Volante de turno v'.$version.' firmado electrónicamente',
+            'firmaElectronica' => $movimiento->firmaElectronica,
+        ])->render();
+
+        return Pdf::loadHtml($html)->setPaper('letter')->output();
+    }
+
+    /**
      * Genera el PDF de un volante general con todos los turnos del documento,
      * los más recientes al inicio y marcando los pendientes de atención. Es una
      * vista adicional que no sustituye los volantes por turno (RF-35).

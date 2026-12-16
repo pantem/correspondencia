@@ -12,8 +12,10 @@ use App\Models\Movimiento;
 use App\Services\AlcanceAsistentes;
 use App\Services\AuditService;
 use App\Services\FirmaElectronicaService;
+use App\Services\VolanteService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class MovimientoController extends Controller
 {
@@ -73,6 +75,30 @@ class MovimientoController extends Controller
         );
 
         return new ArchivoResource($archivo->load('uploader:id,name'));
+    }
+
+    /**
+     * Acuse de recibo representado por el volante del turno firmado
+     * electrónicamente.
+     */
+    public function acuse(Request $request, Movimiento $movimiento, VolanteService $volantes): Response
+    {
+        $this->authorize('documents.view');
+
+        abort_unless(
+            $this->alcance->puedeVerTurno($request->user(), $movimiento->turno),
+            403,
+            'No tiene acceso a este turno.',
+        );
+
+        $pdf = $volantes->generarAcuseFirmado($movimiento);
+
+        $folio = $movimiento->turno?->document?->folio ?? $movimiento->turno_id;
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="acuse-'.$folio.'.pdf"',
+        ]);
     }
 
     /**

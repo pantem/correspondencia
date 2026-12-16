@@ -66,7 +66,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/volantes/{volante}/pdf', [VolanteController::class, 'pdf'])->name('volantes.pdf');
 
     // Acuse de recibo digitalizado por movimiento (RF-47, RF-50).
+    Route::get('/movimientos/{movimiento}/acuse', [MovimientoController::class, 'acuse'])->name('movimientos.acuse.show');
     Route::post('/movimientos/{movimiento}/acuse', [MovimientoController::class, 'subirAcuse'])->middleware('can:documents.upload')->name('movimientos.acuse.store');
+    Route::get('/turnos/{turno}/acuse', [TurnoController::class, 'acuse'])->name('turnos.acuse.show');
     Route::post('/movimientos/{movimiento}/resolucion', [MovimientoController::class, 'subirResolucion'])->middleware('can:documents.upload')->name('movimientos.resolucion.store');
 
     // Firma electrónica del volante (asistente del titular del turno).

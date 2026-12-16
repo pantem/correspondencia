@@ -86,6 +86,15 @@ async function imprimirVolante(turno) {
     }
 }
 
+async function verAcuse(turno) {
+    error.value = '';
+    try {
+        await abrirEnNuevaVentana(turno.acuse_url || `/turnos/${turno.id}/acuse`);
+    } catch (err) {
+        error.value = err.response?.data?.message || 'No se pudo abrir el acuse.';
+    }
+}
+
 onMounted(async () => {
     await cargar();
     try {
@@ -229,8 +238,17 @@ function claseEstado(estado) {
                         </td>
                         <td class="px-4 py-3">{{ turno.responsable?.name || 'Sin asignar' }}</td>
                         <td class="px-4 py-3 text-xs">
+                            <button
+                                v-if="turno.firmado"
+                                type="button"
+                                class="rounded border border-emerald-600 px-2 py-1 font-medium text-emerald-700 hover:bg-emerald-50"
+                                title="Consultar el volante firmado electrónicamente como acuse de recibo."
+                                @click="verAcuse(turno)"
+                            >
+                                Ver acuse
+                            </button>
                             <span
-                                v-if="turno.acuse_pendiente"
+                                v-else-if="turno.acuse_pendiente"
                                 class="rounded-full bg-orange-100 px-2 py-0.5 font-medium text-orange-800"
                                 title="La entrega física quedó registrada; falta digitalizar el acuse sellado."
                             >

@@ -14,6 +14,12 @@ class TurnoResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $firmado = $this->resource->hasAttribute('volante_firmado_count')
+            ? $this->resource->volante_firmado_count > 0
+            : ($this->resource->relationLoaded('movimientos') && $this->resource->movimientos->contains(
+                fn ($movimiento) => $movimiento->relationLoaded('firmaElectronica') && $movimiento->firmaElectronica !== null,
+            ));
+
         return [
             'id' => $this->id,
             'document_id' => $this->document_id,
@@ -46,6 +52,9 @@ class TurnoResource extends JsonResource
                         fn ($m) => $m->tipo === TipoMovimiento::Turnado && $m->acuse_pendiente
                     ),
             ),
+            // Volante firmado electrónicamente: se consulta como acuse de recibo.
+            'firmado' => $firmado,
+            'acuse_url' => $firmado ? route('turnos.acuse.show', $this->id) : null,
             'es_turnado_inicial' => $this->es_turnado_inicial,
             'volante_generado' => (bool) ($this->resource->volantes_exists ?? false),
             'turno_padre_id' => $this->turno_padre_id,

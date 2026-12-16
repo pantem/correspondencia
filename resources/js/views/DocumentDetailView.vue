@@ -366,6 +366,24 @@ async function abrirVolantePdf(volanteId) {
     }
 }
 
+async function abrirAcuseTurno(turno) {
+    error.value = '';
+    try {
+        await abrirEnNuevaVentana(turno.acuse_url || `/turnos/${turno.id}/acuse`);
+    } catch (err) {
+        error.value = err.response?.data?.message || 'No se pudo abrir el acuse.';
+    }
+}
+
+async function abrirAcuseMovimiento(mov) {
+    error.value = '';
+    try {
+        await abrirEnNuevaVentana(mov.acuse_url || `/movimientos/${mov.id}/acuse`);
+    } catch (err) {
+        error.value = err.response?.data?.message || 'No se pudo abrir el acuse.';
+    }
+}
+
 async function abrirVolanteGeneral() {
     volanteGeneralGenerando.value = true;
     errorTurno.value = '';
@@ -1041,8 +1059,17 @@ function claseMovimiento(tipo) {
                             </td>
                             <td class="px-3 py-3">{{ turno.responsable?.name || 'Sin asignar' }}</td>
                             <td class="px-3 py-3 text-xs">
+                                <button
+                                    v-if="turno.firmado"
+                                    type="button"
+                                    class="rounded border border-emerald-600 px-2 py-1 font-medium text-emerald-700 hover:bg-emerald-50"
+                                    title="Consultar el volante firmado electrónicamente como acuse de recibo."
+                                    @click="abrirAcuseTurno(turno)"
+                                >
+                                    Ver acuse
+                                </button>
                                 <span
-                                    v-if="turno.acuse_pendiente"
+                                    v-else-if="turno.acuse_pendiente"
                                     class="rounded-full bg-orange-100 px-2 py-0.5 font-medium text-orange-800"
                                 >
                                     pendiente
@@ -1320,6 +1347,13 @@ function claseMovimiento(tipo) {
                         <p v-if="mov.firma_electronica.ip_address" class="text-emerald-800">
                             IP {{ mov.firma_electronica.ip_address }}
                         </p>
+                        <button
+                            type="button"
+                            class="mt-2 rounded border border-emerald-600 px-3 py-1.5 font-medium text-emerald-700 hover:bg-emerald-100"
+                            @click="abrirAcuseMovimiento(mov)"
+                        >
+                            Ver acuse
+                        </button>
                     </div>
 
                     <div v-else-if="mov.puede_firmar" class="mt-3 flex flex-wrap items-center gap-2">

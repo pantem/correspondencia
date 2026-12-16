@@ -123,6 +123,8 @@ class CopiaConocimientoController extends Controller
                     'movimientos as entrega_acuse_pendiente_count' => fn ($consulta) => $consulta
                         ->where('tipo', TipoMovimiento::Turnado)
                         ->where('acuse_pendiente', true),
+                    'movimientos as volante_firmado_count' => fn ($consulta) => $consulta
+                        ->whereHas('firmaElectronica'),
                     'volantes',
                 ]),
             $request->user(),

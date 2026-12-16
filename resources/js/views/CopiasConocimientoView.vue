@@ -337,6 +337,26 @@ async function generarVolanteCopia(mov) {
     }
 }
 
+async function abrirAcuseCopia(copia) {
+    if (!copia?.acuse_url) return;
+
+    try {
+        await abrirEnNuevaVentana(copia.acuse_url);
+    } catch (err) {
+        const mensaje = err.response?.data?.message || 'No se pudo abrir el acuse.';
+        errorHistorialCopia.value = mensaje;
+        errorLista.value = mensaje;
+    }
+}
+
+async function abrirAcuseMovimientoCopia(mov) {
+    try {
+        await abrirEnNuevaVentana(mov.acuse_url || `/movimientos/${mov.id}/acuse`);
+    } catch (err) {
+        errorHistorialCopia.value = err.response?.data?.message || 'No se pudo abrir el acuse.';
+    }
+}
+
 async function abrirVolanteGeneralCopia(copia) {
     if (!copia?.document?.folio) return;
 
@@ -803,6 +823,15 @@ onMounted(() => {
                             </td>
                             <td class="px-4 py-3">
                                 <div class="flex justify-end gap-3">
+                                    <button
+                                        v-if="copia.firmada"
+                                        type="button"
+                                        class="text-emerald-700 hover:underline"
+                                        title="Consultar el volante firmado electrónicamente como acuse de recibo."
+                                        @click="abrirAcuseCopia(copia)"
+                                    >
+                                        Ver acuse
+                                    </button>
                                     <button type="button" class="text-primary-700 hover:underline" @click="ver(copia)">
                                         Ver
                                     </button>
@@ -937,6 +966,14 @@ onMounted(() => {
                         @click="abrirTurno(seleccionada)"
                     >
                         Turnar copia
+                    </button>
+                    <button
+                        v-if="seleccionada.firmada"
+                        type="button"
+                        class="rounded border border-emerald-600 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50"
+                        @click="abrirAcuseCopia(seleccionada)"
+                    >
+                        Ver acuse
                     </button>
                     <button
                         v-if="seleccionada.document_id"
@@ -1200,6 +1237,13 @@ onMounted(() => {
                                 <span class="font-mono">{{ mov.firma_electronica.serial }}</span>
                                 · Firma {{ mov.firma_electronica.firma_valida ? 'verificada' : 'no verificada' }}
                             </p>
+                            <button
+                                type="button"
+                                class="mt-2 rounded border border-emerald-600 px-3 py-1.5 font-medium text-emerald-700 hover:bg-emerald-100"
+                                @click="abrirAcuseMovimientoCopia(mov)"
+                            >
+                                Ver acuse
+                            </button>
                         </div>
 
                         <div v-else-if="mov.puede_firmar" class="mt-3 flex flex-wrap items-center gap-2">

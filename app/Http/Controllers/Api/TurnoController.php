@@ -28,6 +28,7 @@ use App\Services\VolanteService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -58,6 +59,8 @@ class TurnoController extends Controller
                     'movimientos as entrega_acuse_pendiente_count' => fn ($q) => $q
                         ->where('tipo', TipoMovimiento::Turnado)
                         ->where('acuse_pendiente', true),
+                    'movimientos as volante_firmado_count' => fn ($q) => $q
+                        ->whereHas('firmaElectronica'),
                 ]),
             $request->user(),
         );
@@ -128,6 +131,8 @@ class TurnoController extends Controller
                 'movimientos as entrega_acuse_pendiente_count' => fn ($q) => $q
                     ->where('tipo', TipoMovimiento::Turnado)
                     ->where('acuse_pendiente', true),
+                'movimientos as volante_firmado_count' => fn ($q) => $q
+                    ->whereHas('firmaElectronica'),
                 'volantes',
             ])
             ->latest('id');
@@ -163,6 +168,40 @@ class TurnoController extends Controller
                 'movimientos.firmaElectronica.certificado',
             ])
         );
+    }
+
+    /**
+     * Acuse de recibo del turno: volante firmado electrónicamente.
+     */
+    public function acuse(Request $request, Turno $turno, VolanteService $volantes): Response
+    {
+        $this->authorize('documents.view');
+
+        abort_unless(
+            $this->alcance->puedeVerTurno($request->user(), $turno),
+            403,
+            'No tiene acceso a este turno.',
+        );
+
+        $movimiento = $turno->movimientos()
+            ->whereHas('firmaElectronica')
+            ->latest('id')
+            ->first();
+
+        abort_if(
+            $movimiento === null,
+            409,
+            'El volante del turno aún no ha sido firmado electrónicamente.',
+        );
+
+        $pdf = $volantes->generarAcuseFirmado($movimiento);
+
+        $folio = $turno->document?->folio ?? $turno->id;
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="acuse-'.$folio.'.pdf"',
+        ]);
     }
 
     /**
