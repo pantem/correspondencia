@@ -164,7 +164,8 @@ class TurnoController extends Controller
                 'movimientos.archivos',
                 'movimientos.volantes',
                 'movimientos.firmaElectronica.firmante:id,name',
-                'movimientos.firmaElectronica.titular:id,nombre',
+                'movimientos.firmaElectronica.titular:id,nombre,area_id',
+                'movimientos.firmaElectronica.titular.area:id,nombre,siglas',
                 'movimientos.firmaElectronica.certificado',
             ])
         );

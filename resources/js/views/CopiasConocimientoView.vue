@@ -1231,6 +1231,11 @@ onMounted(() => {
                                 <span class="font-medium">{{ mov.firma_electronica.firmante?.name || '—' }}</span>
                                 · Titular del turno:
                                 <span class="font-medium">{{ mov.firma_electronica.titular?.nombre || '—' }}</span>
+                                · Área del titular:
+                                <span class="font-medium">{{ mov.firma_electronica.titular?.area?.nombre || '—' }}</span>
+                                <template v-if="mov.firma_electronica.titular?.area?.siglas">
+                                    ({{ mov.firma_electronica.titular.area.siglas }})
+                                </template>
                             </p>
                             <p>
                                 Serie del certificado:

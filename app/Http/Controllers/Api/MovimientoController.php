@@ -132,7 +132,7 @@ class MovimientoController extends Controller
         );
 
         $firma = $movimiento->firmaElectronica()
-            ->with(['firmante:id,name', 'titular:id,nombre', 'certificado'])
+            ->with(['firmante:id,name', 'titular:id,nombre,area_id', 'titular.area:id,nombre,siglas', 'certificado'])
             ->first();
 
         if ($firma === null) {

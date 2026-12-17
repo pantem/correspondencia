@@ -111,7 +111,8 @@ class VolanteService
         $movimiento->loadMissing([
             'usuarioOrigen:id,name',
             'firmaElectronica.firmante:id,name',
-            'firmaElectronica.titular:id,nombre',
+            'firmaElectronica.titular:id,nombre,area_id',
+            'firmaElectronica.titular.area:id,nombre,siglas',
             'volantes.emisor:id,name',
         ]);
 

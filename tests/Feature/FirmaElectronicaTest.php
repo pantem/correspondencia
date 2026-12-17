@@ -204,6 +204,8 @@ class FirmaElectronicaTest extends TestCase
         ])->assertCreated()
             ->assertJsonPath('data.firmante_user_id', $asistente->id)
             ->assertJsonPath('data.titular_id', $titular->id)
+            ->assertJsonPath('data.titular.area.id', $titular->area->id)
+            ->assertJsonPath('data.titular.area.nombre', $titular->area->nombre)
             ->assertJsonPath('data.serial', $certificado['serial'])
             ->assertJsonPath('data.algoritmo', 'SHA-256')
             ->assertJsonPath('data.firma_valida', true);
@@ -218,6 +220,8 @@ class FirmaElectronicaTest extends TestCase
         $this->getJson('/api/documents/'.$turno->document->folio.'/historial')
             ->assertOk()
             ->assertJsonPath('data.0.firma_electronica.serial', $certificado['serial'])
+            ->assertJsonPath('data.0.firma_electronica.titular.area.id', $titular->area->id)
+            ->assertJsonPath('data.0.firma_electronica.titular.area.siglas', $titular->area->siglas)
             ->assertJsonPath('data.0.firma_electronica.firma_valida', true)
             ->assertJsonPath('data.0.puede_firmar', false);
     }

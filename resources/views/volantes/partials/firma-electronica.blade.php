@@ -4,6 +4,8 @@
         <div>
             <strong>Asistente firmante:</strong> {{ $firmaElectronica->firmante?->name ?? '—' }}
             · <strong>Titular del turno:</strong> {{ $firmaElectronica->titular?->nombre ?? '—' }}
+            · <strong>Área del titular:</strong>
+            {{ $firmaElectronica->titular?->area?->nombre ?? '—' }}@if ($firmaElectronica->titular?->area?->siglas) ({{ $firmaElectronica->titular->area->siglas }})@endif
         </div>
         <div>
             <strong>Fecha y hora de firma:</strong>

@@ -124,7 +124,8 @@ class FirmaElectronicaService
 
             return $registro->load([
                 'firmante:id,name',
-                'titular:id,nombre',
+                'titular:id,nombre,area_id',
+                'titular.area:id,nombre,siglas',
                 'certificado',
             ]);
         });
