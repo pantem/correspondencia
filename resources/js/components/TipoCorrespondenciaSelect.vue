@@ -1,5 +1,5 @@
 <template>
-    <div class="relative">
+    <div ref="contenedor" class="relative">
         <button
             type="button"
             class="mt-1 flex w-full items-center justify-between rounded border border-gray-300 px-3 py-2 text-sm"
@@ -60,7 +60,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onBeforeUnmount, onMounted, computed } from 'vue';
 import client from '../api/client';
 import { useAuthStore } from '../stores/auth';
 
@@ -76,6 +76,7 @@ const cargando = ref(false);
 const nuevo = ref('');
 const agregando = ref(false);
 const abierto = ref(false);
+const contenedor = ref(null);
 
 const puedeCrear = computed(() => auth.has('admin.catalogs'));
 const puedeEliminar = computed(() => auth.has('admin.catalogs'));
@@ -133,5 +134,18 @@ async function eliminar(tipo) {
     }
 }
 
-onMounted(cargar);
+function cerrarSiFuera(event) {
+    if (abierto.value && contenedor.value && !contenedor.value.contains(event.target)) {
+        abierto.value = false;
+    }
+}
+
+onMounted(() => {
+    document.addEventListener('click', cerrarSiFuera);
+    cargar();
+});
+
+onBeforeUnmount(() => {
+    document.removeEventListener('click', cerrarSiFuera);
+});
 </script>
