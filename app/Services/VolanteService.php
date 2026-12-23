@@ -36,7 +36,7 @@ class VolanteService
             'document.area:id,nombre,siglas',
             'areaDestino:id,nombre,siglas',
             'responsable:id,name',
-            'turnadoPor:id,name',
+            'turnadoPor:id,name,area_id,titular_id',
         ]);
 
         $movimiento ??= $turno->movimientos()->latest('id')->first();
@@ -66,6 +66,7 @@ class VolanteService
             'movimiento' => $movimiento,
             'origen' => $origen,
             'version' => $version,
+            'areaOrigen' => $this->areaOrigen($turno->turnadoPor ?? $movimiento?->usuarioOrigen),
             'emitidoPor' => $usuario,
             'emitidoAt' => now(),
             'qrImagen' => $qrImagen,
@@ -257,6 +258,33 @@ class VolanteService
     private function formatearFolio(string $folio): string
     {
         return str_replace('-', ' / ', $folio);
+    }
+
+    private function areaOrigen(?User $usuario): string
+    {
+        if ($usuario === null) {
+            return 'área no identificada';
+        }
+
+        $usuario->loadMissing([
+            'area:id,nombre,siglas',
+            'titular:id,nombre,area_id',
+            'titular.area:id,nombre,siglas',
+            'titularComoResponsable:id,nombre,area_id',
+            'titularComoResponsable.area:id,nombre,siglas',
+        ]);
+
+        $area = $usuario->area
+            ?? $usuario->titular?->area
+            ?? $usuario->titularComoResponsable?->area;
+
+        if ($area === null) {
+            return 'área no identificada';
+        }
+
+        return $area->siglas
+            ? $area->nombre.' ('.$area->siglas.')'
+            : $area->nombre;
     }
 
     /**

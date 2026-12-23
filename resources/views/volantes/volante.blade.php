@@ -10,7 +10,11 @@
 
     @include('volantes.partials.encabezado', [
         'tituloVolante' => $tituloVolante ?? 'VOLANTE DE TURNO',
-        'subtituloVolante' => $subtituloVolante ?? 'Versión '.$version.' · '.($origen->value === 'recepcion_inicial' ? 'Recepción inicial en Oficialía de Partes' : 'Turnado interno (no constituye nueva recepción)'),
+        'subtituloVolante' => $subtituloVolante ?? 'Versión '.$version.' · '.(
+            $origen->value === 'recepcion_inicial'
+                ? 'Recepción inicial en '.($areaOrigen ?? 'área no identificada')
+                : 'Turnado interno desde '.($areaOrigen ?? 'área no identificada').' (no constituye nueva recepción)'
+        ),
     ])
 
     <table class="datos">

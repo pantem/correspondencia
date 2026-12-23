@@ -366,6 +366,7 @@ class VolanteTest extends TestCase
             'movimiento' => $turno->movimientos()->latest('id')->first(),
             'origen' => OrigenVolante::RecepcionInicial,
             'version' => 1,
+            'areaOrigen' => 'Dirección de Proyectos (DPPVS)',
             'emitidoPor' => $usuario,
             'emitidoAt' => now(),
             'qrImagen' => 'data:image/png;base64,iVBORw0KGgo=',
@@ -376,6 +377,7 @@ class VolanteTest extends TestCase
         $this->assertStringContainsString('SECRETARÍA DE VIVIENDA', $html);
         $this->assertStringContainsString('DIRECCIÓN GENERAL DE LA COMISIÓN PARA LA', $html);
         $this->assertStringContainsString('VOLANTE DE TURNO:', $html);
+        $this->assertStringContainsString('Recepción inicial en Dirección de Proyectos (DPPVS)', $html);
         $this->assertStringContainsString(str_replace('-', ' / ', $folio), $html);
         $this->assertStringContainsString('FOLIO VENTANILLA', $html);
         $this->assertStringContainsString('FOLIO INVI', $html);
