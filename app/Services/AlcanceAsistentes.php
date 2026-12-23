@@ -168,9 +168,10 @@ class AlcanceAsistentes
             return true;
         }
 
-        return $documento->turnos()
-            ->whereIn('responsable_id', $this->responsablesIds($user))
-            ->exists();
+        return (int) $documento->user_id === (int) $user->id
+            || $documento->turnos()
+                ->whereIn('responsable_id', $this->responsablesIds($user))
+                ->exists();
     }
 
     public function aplicarDocumentos(Builder|Relation $query, ?User $user): Builder|Relation
@@ -181,10 +182,13 @@ class AlcanceAsistentes
 
         $responsables = $this->responsablesIds($user);
 
-        return $query->whereHas(
-            'turnos',
-            fn (Builder $turnos) => $turnos->whereIn('responsable_id', $responsables),
-        );
+        return $query->where(function (Builder $consulta) use ($user, $responsables): void {
+            $consulta->where('user_id', $user->id)
+                ->orWhereHas(
+                    'turnos',
+                    fn (Builder $turnos) => $turnos->whereIn('responsable_id', $responsables),
+                );
+        });
     }
 
     public function aplicarTurnos(Builder|Relation $query, ?User $user): Builder|Relation

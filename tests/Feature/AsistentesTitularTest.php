@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Area;
 use App\Models\Document;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Titular;
 use App\Models\Turno;
@@ -88,6 +89,31 @@ class AsistentesTitularTest extends TestCase
         ])->assertCreated()->json('data.0.id');
 
         return Turno::query()->findOrFail($turnoId);
+    }
+
+    public function test_asistente_con_permiso_de_registro_puede_ver_el_documento_que_crea(): void
+    {
+        [, , $asistente] = $this->crearGrupo();
+
+        $asistente->roles()->firstOrFail()->permissions()->attach(
+            Permission::query()->where('slug', 'documents.create')->firstOrFail(),
+        );
+
+        Sanctum::actingAs($asistente);
+
+        $folio = $this->postJson('/api/documents', [
+            'tipo_correspondencia' => 'oficio',
+            'fecha_documento' => now()->subDay()->toDateString(),
+            'asunto' => 'Documento registrado por asistente',
+        ])->assertCreated()->json('data.folio');
+
+        $this->getJson('/api/documents/'.$folio)
+            ->assertOk()
+            ->assertJsonPath('data.folio', $folio);
+
+        $this->getJson('/api/documents')
+            ->assertOk()
+            ->assertJsonFragment(['folio' => $folio]);
     }
 
     public function test_admin_vincula_usuario_y_asistentes_del_titular(): void
