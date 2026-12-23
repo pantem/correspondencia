@@ -298,7 +298,10 @@ function cerrarMenu() {
                         </button>
                         <RouterLink to="/" class="flex min-w-0 items-center gap-2.5">
                             <span class="hidden h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-white sm:flex">
-                                <SideIcon :path="iconos.sobre" />
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path fill="#7F0F2B" fill-rule="evenodd" :d="iconos.sobreRojo" />
+                                    <path fill="#BE8C3C" fill-rule="evenodd" :d="iconos.sobreDorado" />
+                                </svg>
                             </span>
                             <span class="truncate text-base font-bold text-primary-700">
                                 Sistema Integral de Correspondencia y Registro
