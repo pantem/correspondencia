@@ -445,7 +445,7 @@ class CertificadoService
             'commonName' => $usuario->name,
             'emailAddress' => $usuario->email,
             'organizationName' => 'Comision para la Reconstruccion de la Ciudad de Mexico',
-            'organizationalUnitName' => 'Sistema de Correspondencia',
+            'organizationalUnitName' => 'SICORE - Sistema Integral de Correspondencia y Registro',
         ];
     }
 

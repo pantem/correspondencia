@@ -37,7 +37,8 @@ async function submit() {
         >
             <h1 class="text-xl font-semibold text-ink">Iniciar sesión</h1>
             <p class="mt-1 text-sm text-gray-500">
-                Sistema de Correspondencia — Comisión para la Reconstrucción
+                SICORE - Sistema Integral de Correspondencia y Registro<br />
+                Comisión para la Reconstrucción
             </p>
 
             <div v-if="error" class="mt-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">

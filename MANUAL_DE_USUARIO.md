@@ -1,6 +1,6 @@
 # Manual de usuario
 
-## Sistema de Correspondencia — Comisión para la Reconstrucción
+## SICORE - Sistema Integral de Correspondencia y Registro — Comisión para la Reconstrucción
 
 Este manual describe el uso del Sistema de Correspondencia: registro, digitalización, turnado, seguimiento, atención y consulta de la correspondencia institucional. Está dirigido al personal de Oficialía de Partes, a las áreas y a los responsables de atención, así como a los administradores del sistema.
 

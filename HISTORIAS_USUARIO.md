@@ -1,6 +1,6 @@
-# Historias de usuario — Sistema de Correspondencia
+# Historias de usuario — SICORE - Sistema Integral de Correspondencia y Registro
 
-Comisión para la Reconstrucción · Sistema de Correspondencia Institucional.
+Comisión para la Reconstrucción · SICORE - Sistema Integral de Correspondencia y Registro.
 Fuente: Documento de Requerimientos de Software v1.0 (borrador) — RF-01…RF-64, RN-01…RN-35, criterios de aceptación §12.
 
 Roles: **Administrador**, **Oficialía de Partes**, **Personal de Áreas**, **Responsable de atención**.

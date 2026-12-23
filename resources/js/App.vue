@@ -26,6 +26,7 @@ const iconos = {
     menu: 'M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5',
     inicio: 'M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25',
     salir: 'M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9',
+    iconomenu: 'M16 21 16 22 13 22 13 23 6 23 6 22 1 21 1 20 3 20 3 19 2 19 2 3 5 2 6 0 18 0 18 1 19 1 19 9 22 9 23 17 22 17 20 20 17 21ZM4 6 4 11 5 11 5 4 4 4 4 5ZM8 5 8 3 16 3 16 7 13 7 14 9 8 9 8 6ZM15 2 7 2 7 10 13 10 13 11 14 11 15 9 17 9 17 2 16 2Z',
 };
 
 const rol = computed(() => auth.user?.roles?.[0]?.name || '');
@@ -82,10 +83,10 @@ function cerrarMenu() {
         >
             <div class="flex items-center gap-3 px-5 py-5">
                 <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-500 text-primary-900">
-                    <SideIcon :path="iconos.sobre" class="h-5 w-5" />
+                    <SideIcon :path="iconos.iconomenu" class="h-5 w-5" />
                 </span>
                 <span class="text-sm font-semibold leading-tight">
-                    Sistema de<br />Correspondencia
+                    SICORE<br />Sistema Integral<br /> de Correspondencia<br /> y Registro
                 </span>
             </div>
 
@@ -295,7 +296,7 @@ function cerrarMenu() {
                                 <SideIcon :path="iconos.sobre" />
                             </span>
                             <span class="truncate text-base font-bold text-primary-700">
-                                Sistema de Correspondencia
+                                Sistema Integral de Correspondencia y Registro
                             </span>
                         </RouterLink>
                         <span class="hidden h-5 w-px bg-gray-200 md:block" />

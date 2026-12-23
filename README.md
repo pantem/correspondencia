@@ -1,4 +1,4 @@
-# Sistema de Correspondencia — Comisión para la Reconstrucción
+# SICORE - Sistema Integral de Correspondencia y Registro — Comisión para la Reconstrucción
 
 Aplicación web para registrar, digitalizar, turnar, dar seguimiento y atender la correspondencia institucional, con folios consecutivos por año, trazabilidad de movimientos y evidencia documental.
 
