@@ -122,16 +122,19 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/admin/areas', [AreaController::class, 'store'])->name('admin.areas.store');
         Route::put('/admin/areas/{area}', [AreaController::class, 'update'])->name('admin.areas.update');
 
-        Route::post('/admin/razones-sociales', [RazonSocialController::class, 'store'])->name('admin.razones-sociales.store');
-        Route::put('/admin/razones-sociales/{razonSocial}', [RazonSocialController::class, 'update'])->name('admin.razones-sociales.update');
-        Route::delete('/admin/razones-sociales/{razonSocial}', [RazonSocialController::class, 'destroy'])->name('admin.razones-sociales.destroy');
-
         Route::post('/admin/cargos', [CargoController::class, 'store'])->name('admin.cargos.store');
         Route::put('/admin/cargos/{cargo}', [CargoController::class, 'update'])->name('admin.cargos.update');
 
         Route::post('/admin/titulares', [TitularController::class, 'store'])->name('admin.titulares.store');
         Route::put('/admin/titulares/{titular}', [TitularController::class, 'update'])->name('admin.titulares.update');
         Route::put('/admin/titulares/{titular}/asistentes', [TitularController::class, 'asistentes'])->name('admin.titulares.asistentes.update');
+    });
+
+    // Campos de catálogo usados dentro de los formularios (alta/baja en línea).
+    Route::middleware('can:catalogs.fields')->group(function () {
+        Route::post('/admin/razones-sociales', [RazonSocialController::class, 'store'])->name('admin.razones-sociales.store');
+        Route::put('/admin/razones-sociales/{razonSocial}', [RazonSocialController::class, 'update'])->name('admin.razones-sociales.update');
+        Route::delete('/admin/razones-sociales/{razonSocial}', [RazonSocialController::class, 'destroy'])->name('admin.razones-sociales.destroy');
 
         Route::post('/admin/prioridades', [PrioridadController::class, 'store'])->name('admin.prioridades.store');
         Route::put('/admin/prioridades/{prioridad}', [PrioridadController::class, 'update'])->name('admin.prioridades.update');

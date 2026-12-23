@@ -99,8 +99,10 @@ async function cargarTurnos() {
     try {
         const { data } = await client.get(`/documents/${props.folio}/turnos`);
         turnos.value = data.data;
-    } catch {
-        // El detalle del documento es independiente de los turnos.
+    } catch (err) {
+        if (err.response?.status === 403) {
+            errorTurno.value = 'No tiene permiso para consultar los turnos de este documento.';
+        }
     }
 }
 

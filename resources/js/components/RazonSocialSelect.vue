@@ -77,8 +77,11 @@ const agregando = ref(false);
 const abierto = ref(false);
 const contenedor = ref(null);
 
-const puedeCrear = computed(() => auth.has('admin.catalogs'));
-const puedeEliminar = computed(() => auth.has('admin.catalogs'));
+const puedeAdministrarCampos = computed(
+    () => auth.has('admin.catalogs') || auth.has('catalogs.fields'),
+);
+const puedeCrear = puedeAdministrarCampos;
+const puedeEliminar = puedeAdministrarCampos;
 
 async function cargar() {
     const { data } = await client.get('/admin/razones-sociales');

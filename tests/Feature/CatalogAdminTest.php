@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Area;
 use App\Models\AuditLog;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -113,6 +114,31 @@ class CatalogAdminTest extends TestCase
         $this->getJson('/api/admin/areas?todas=1')
             ->assertOk()
             ->assertJsonCount(2, 'data');
+    }
+
+    public function test_permiso_de_campos_de_catalogo_no_da_acceso_a_areas_ni_cargos(): void
+    {
+        $rol = Role::query()->where('slug', 'asistente')->firstOrFail();
+        $rol->permissions()->attach(
+            Permission::query()->where('slug', 'catalogs.fields')->firstOrFail(),
+        );
+
+        $usuario = User::factory()->create();
+        $usuario->roles()->attach($rol);
+
+        Sanctum::actingAs($usuario);
+
+        $tipoId = $this->postJson('/api/admin/tipos-correspondencia', ['nombre' => 'tipo nuevo'])
+            ->assertCreated()
+            ->json('data.id');
+
+        $this->deleteJson('/api/admin/tipos-correspondencia/'.$tipoId)->assertNoContent();
+        $this->postJson('/api/admin/prioridades', ['nombre' => 'prioridad nueva'])->assertCreated();
+        $this->postJson('/api/admin/razones-sociales', ['nombre' => 'Razón nueva'])->assertCreated();
+        $this->postJson('/api/admin/procedencias', ['nombre' => 'Procedencia nueva'])->assertCreated();
+
+        $this->postJson('/api/admin/areas', ['nombre' => 'Área no permitida'])->assertForbidden();
+        $this->postJson('/api/admin/cargos', ['nombre' => 'Cargo no permitido'])->assertForbidden();
     }
 
     public function test_admin_crea_cargo_y_titular(): void

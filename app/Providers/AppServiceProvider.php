@@ -40,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
             'turns.update',
             'turns.respond',
             'admin.catalogs',
+            'catalogs.fields',
             'admin.users',
             'admin.certificates',
             'audit.view',
@@ -48,6 +49,11 @@ class AppServiceProvider extends ServiceProvider
         foreach ($permisos as $permiso) {
             Gate::define($permiso, fn (User $user) => $user->hasPermission($permiso));
         }
+
+        Gate::define(
+            'catalogs.fields',
+            fn (User $user) => $user->hasPermission('catalogs.fields') || $user->hasPermission('admin.catalogs'),
+        );
 
         RateLimiter::for('login', function (Request $request) {
             return Limit::perMinute(10)->by(Str::transliterate(

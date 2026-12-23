@@ -9,7 +9,7 @@ class UpdateRazonSocialRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('admin.catalogs') ?? false;
+        return $this->user()?->can('catalogs.fields') ?? false;
     }
 
     public function rules(): array

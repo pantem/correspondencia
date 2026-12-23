@@ -118,7 +118,17 @@ router.beforeEach(async (to) => {
     }
 
     if (to.meta.permissions?.length) {
-        const authorized = to.meta.permissions.every((permission) => auth.has(permission));
+        let authorized = to.meta.permissions.every((permission) => auth.has(permission));
+
+        if (!authorized) {
+            try {
+                await auth.fetchMe();
+            } catch {
+                return { name: 'login' };
+            }
+            authorized = to.meta.permissions.every((permission) => auth.has(permission));
+        }
+
         if (!authorized) {
             return { name: 'documents.index' };
         }

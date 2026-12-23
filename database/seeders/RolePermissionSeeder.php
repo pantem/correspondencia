@@ -25,6 +25,7 @@ class RolePermissionSeeder extends Seeder
         ['name' => 'Gestionar turnos (reasignar/cancelar)', 'slug' => 'turns.update'],
         ['name' => 'Atender turnos (seguimiento/resolución)', 'slug' => 'turns.respond'],
         ['name' => 'Administrar catálogos institucionales', 'slug' => 'admin.catalogs'],
+        ['name' => 'Administrar campos de catálogo', 'slug' => 'catalogs.fields'],
         ['name' => 'Administrar usuarios y permisos', 'slug' => 'admin.users'],
         ['name' => 'Administrar certificados de firma', 'slug' => 'admin.certificates'],
         ['name' => 'Consultar bitácora', 'slug' => 'audit.view'],
@@ -40,7 +41,7 @@ class RolePermissionSeeder extends Seeder
             'permisos' => [
                 'documents.view', 'documents.create', 'documents.update', 'documents.upload',
                 'documents.turn', 'turns.update', 'turns.respond',
-                'admin.catalogs', 'admin.users', 'admin.certificates', 'audit.view',
+                'admin.catalogs', 'catalogs.fields', 'admin.users', 'admin.certificates', 'audit.view',
             ],
         ],
         [
