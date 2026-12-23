@@ -297,7 +297,7 @@ function cerrarMenu() {
                             <SideIcon :path="iconos.menu" class="h-5 w-5" />
                         </button>
                         <RouterLink to="/" class="flex min-w-0 items-center gap-2.5">
-                            <span class="hidden h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-white sm:flex">
+                            <span class="hidden h-8 w-8 items-center justify-center rounded-lg bg-accent-500 text-white sm:flex">
                                 <svg viewBox="0 0 24 24" aria-hidden="true">
                                     <path fill="#7F0F2B" fill-rule="evenodd" :d="iconos.sobreRojo" />
                                     <path fill="#BE8C3C" fill-rule="evenodd" :d="iconos.sobreDorado" />
