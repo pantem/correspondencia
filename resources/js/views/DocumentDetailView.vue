@@ -82,7 +82,7 @@ async function cargar() {
         Object.assign(form, {
             asunto: data.data.asunto,
             estado: data.data.estado,
-            prioridad: data.data.prioridad,
+            prioridad: data.data.prioridad || '',
             folio_invi: data.data.folio_invi || '',
             plazo: data.data.plazo || '',
             resumen: data.data.resumen || '',
@@ -696,7 +696,7 @@ function claseMovimiento(tipo) {
                     </label>
                     <label class="text-sm font-medium">
                         Prioridad
-                        <PrioridadSelect v-model="form.prioridad" />
+                        <PrioridadSelect v-model="form.prioridad" permitir-limpiar />
                     </label>
                     <label class="text-sm font-medium">
                         Término / Plazo Atención

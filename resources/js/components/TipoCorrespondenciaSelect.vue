@@ -11,6 +11,11 @@
 
         <div v-if="abierto" class="absolute z-20 mt-1 w-full rounded border bg-white shadow">
             <ul class="max-h-48 overflow-auto py-1">
+                <li v-if="permitirLimpiar && modelValue" class="px-3 py-1.5 text-sm">
+                    <button type="button" class="w-full text-left text-gray-500 hover:text-gray-700" @click="limpiar">
+                        Sin selección
+                    </button>
+                </li>
                 <li
                     v-for="t in tipos"
                     :key="t.id"
@@ -61,6 +66,7 @@ import { useAuthStore } from '../stores/auth';
 
 const props = defineProps({
     modelValue: { type: String, default: '' },
+    permitirLimpiar: { type: Boolean, default: false },
 });
 const emit = defineEmits(['update:modelValue']);
 
@@ -79,7 +85,7 @@ async function cargar() {
     try {
         const { data } = await client.get('/admin/tipos-correspondencia');
         tipos.value = data.data ?? [];
-        if (!props.modelValue && tipos.value.length) {
+        if (!props.modelValue && !props.permitirLimpiar && tipos.value.length) {
             emit('update:modelValue', tipos.value[0].nombre);
         }
     } finally {
@@ -89,6 +95,11 @@ async function cargar() {
 
 function seleccionar(nombre) {
     emit('update:modelValue', nombre);
+    abierto.value = false;
+}
+
+function limpiar() {
+    emit('update:modelValue', '');
     abierto.value = false;
 }
 
@@ -114,8 +125,8 @@ async function eliminar(tipo) {
     try {
         await client.delete('/admin/tipos-correspondencia/' + tipo.id);
         tipos.value = tipos.value.filter((t) => t.id !== tipo.id);
-        if (props.modelValue === tipo.nombre && tipos.value.length) {
-            emit('update:modelValue', tipos.value[0].nombre);
+        if (props.modelValue === tipo.nombre) {
+            emit('update:modelValue', props.permitirLimpiar ? '' : (tipos.value[0]?.nombre ?? ''));
         }
     } catch (err) {
         alert(err.response?.data?.message || 'No se pudo eliminar el tipo.');

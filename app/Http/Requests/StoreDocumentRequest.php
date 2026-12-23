@@ -22,7 +22,7 @@ class StoreDocumentRequest extends FormRequest
     {
         return [
             'sentido' => ['sometimes', Rule::enum(SentidoCorrespondencia::class)],
-            'tipo_correspondencia' => ['required', 'string', 'exists:tipos_correspondencia,nombre'],
+            'tipo_correspondencia' => ['nullable', 'string', 'exists:tipos_correspondencia,nombre'],
             'fecha_documento' => ['required', 'date'],
             'fecha_recepcion' => ['nullable', 'date', 'after_or_equal:fecha_documento'],
             'oficio_original' => ['nullable', 'string', 'max:100'],

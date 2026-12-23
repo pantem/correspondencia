@@ -140,7 +140,36 @@ class DocumentRegistrationTest extends TestCase
 
         $this->postJson('/api/documents', [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['tipo_correspondencia', 'fecha_documento', 'asunto']);
+            ->assertJsonValidationErrors(['fecha_documento', 'asunto'])
+            ->assertJsonMissingValidationErrors(['tipo_correspondencia', 'prioridad']);
+    }
+
+    public function test_tipo_correspondencia_puede_registrarse_vacio(): void
+    {
+        Sanctum::actingAs($this->oficialia());
+
+        $this->postJson('/api/documents', $this->payloadDocumento([
+            'tipo_correspondencia' => '',
+        ]))
+            ->assertCreated()
+            ->assertJsonPath('data.tipo_correspondencia', null);
+
+        $this->assertDatabaseHas('documents', ['tipo_correspondencia' => null]);
+    }
+
+    public function test_prioridad_puede_limpiarse_al_actualizar(): void
+    {
+        Sanctum::actingAs($this->oficialia());
+
+        $folio = $this->postJson('/api/documents', $this->payloadDocumento([
+            'prioridad' => 'urgente',
+        ]))->assertCreated()->json('data.folio');
+
+        $this->putJson('/api/documents/'.$folio, ['prioridad' => ''])
+            ->assertOk()
+            ->assertJsonPath('data.prioridad', null);
+
+        $this->assertDatabaseHas('documents', ['folio' => $folio, 'prioridad' => null]);
     }
 
     public function test_busqueda_multi_criterio(): void

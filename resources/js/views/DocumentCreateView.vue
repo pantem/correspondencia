@@ -99,8 +99,8 @@ async function submit() {
         <form class="mt-4 rounded-lg border bg-white p-6" @submit.prevent="submit">
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label class="text-sm font-medium">
-                    Tipo de correspondencia *
-                    <TipoCorrespondenciaSelect v-model="form.tipo_correspondencia" />
+                    Tipo de correspondencia
+                    <TipoCorrespondenciaSelect v-model="form.tipo_correspondencia" permitir-limpiar />
                     <span v-if="errores.tipo_correspondencia" class="mt-1 block text-xs text-red-600">{{ errores.tipo_correspondencia[0] }}</span>
                 </label>
                 <label class="text-sm font-medium">
@@ -152,7 +152,7 @@ async function submit() {
                 </label>
                 <label class="text-sm font-medium sm:col-span-2">
                     Nombre o Razón Social
-                    <RazonSocialSelect v-model="form.nombre_razon_social" />
+                    <RazonSocialSelect v-model="form.nombre_razon_social" permitir-limpiar />
                 </label>
                 <label class="text-sm font-medium sm:col-span-2">
                     Asunto *
@@ -173,7 +173,7 @@ async function submit() {
                 </label>
                 <label class="text-sm font-medium">
                     Prioridad
-                    <PrioridadSelect v-model="form.prioridad" />
+                    <PrioridadSelect v-model="form.prioridad" permitir-limpiar />
                 </label>
                 <label class="text-sm font-medium">
                     Término / Plazo Atención

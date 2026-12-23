@@ -23,7 +23,7 @@ class UpdateDocumentRequest extends FormRequest
     {
         return [
             'sentido' => ['sometimes', Rule::enum(SentidoCorrespondencia::class)],
-            'tipo_correspondencia' => ['sometimes', 'string', 'exists:tipos_correspondencia,nombre'],
+            'tipo_correspondencia' => ['sometimes', 'nullable', 'string', 'exists:tipos_correspondencia,nombre'],
             'fecha_documento' => ['sometimes', 'date'],
             'fecha_recepcion' => ['nullable', 'date'],
             'oficio_original' => ['nullable', 'string', 'max:100'],
@@ -36,7 +36,7 @@ class UpdateDocumentRequest extends FormRequest
             'observaciones' => ['nullable', 'string', 'max:5000'],
             'anexos' => ['nullable', 'string', 'max:2000'],
             'canal_recepcion' => ['nullable', Rule::enum(CanalRecepcion::class)],
-            'prioridad' => ['sometimes', 'string', 'exists:prioridades,nombre'],
+            'prioridad' => ['sometimes', 'nullable', 'string', 'exists:prioridades,nombre'],
             'plazo' => ['nullable', 'date'],
             'estado' => ['sometimes', Rule::enum(EstadoDocumento::class)],
             'area_id' => ['nullable', 'integer', 'exists:areas,id'],

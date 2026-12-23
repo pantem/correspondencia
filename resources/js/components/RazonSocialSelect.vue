@@ -11,6 +11,11 @@
 
         <div v-if="abierto" class="absolute z-20 mt-1 w-full rounded border bg-white shadow">
             <ul class="max-h-48 overflow-auto py-1">
+                <li v-if="permitirLimpiar && modelValue" class="px-3 py-1.5 text-sm">
+                    <button type="button" class="w-full text-left text-gray-500 hover:text-gray-700" @click="limpiar">
+                        Sin selección
+                    </button>
+                </li>
                 <li
                     v-for="r in razones"
                     :key="r.id"
@@ -61,6 +66,7 @@ import { useAuthStore } from '../stores/auth';
 
 const props = defineProps({
     modelValue: { type: String, default: '' },
+    permitirLimpiar: { type: Boolean, default: false },
 });
 const emit = defineEmits(['update:modelValue']);
 
@@ -76,13 +82,18 @@ const puedeEliminar = computed(() => auth.has('admin.catalogs'));
 async function cargar() {
     const { data } = await client.get('/admin/razones-sociales');
     razones.value = data.data ?? [];
-    if (!props.modelValue && razones.value.length) {
+    if (!props.modelValue && !props.permitirLimpiar && razones.value.length) {
         emit('update:modelValue', razones.value[0].nombre);
     }
 }
 
 function seleccionar(nombre) {
     emit('update:modelValue', nombre);
+    abierto.value = false;
+}
+
+function limpiar() {
+    emit('update:modelValue', '');
     abierto.value = false;
 }
 
@@ -108,8 +119,8 @@ async function eliminar(r) {
     try {
         await client.delete('/admin/razones-sociales/' + r.id);
         razones.value = razones.value.filter((x) => x.id !== r.id);
-        if (props.modelValue === r.nombre && razones.value.length) {
-            emit('update:modelValue', razones.value[0].nombre);
+        if (props.modelValue === r.nombre) {
+            emit('update:modelValue', props.permitirLimpiar ? '' : (razones.value[0]?.nombre ?? ''));
         }
     } catch (err) {
         alert(err.response?.data?.message || 'No se pudo eliminar la razón social.');
