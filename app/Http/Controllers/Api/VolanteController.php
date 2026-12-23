@@ -61,11 +61,11 @@ class VolanteController extends Controller
             ->with(['emisor:id,name', 'turno.areaDestino:id,nombre,siglas', 'turno.document:id,folio,asunto']);
 
         if ($this->alcance->esAsistente($request->user())) {
-            $responsables = $this->alcance->responsablesIds($request->user());
-
             $query->whereHas(
                 'turno',
-                fn ($turnos) => $turnos->whereIn('responsable_id', $responsables),
+                function ($turnos) use ($request): void {
+                    $this->alcance->aplicarTurnos($turnos, $request->user());
+                },
             );
         }
 

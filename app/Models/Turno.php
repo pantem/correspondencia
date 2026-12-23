@@ -70,6 +70,11 @@ class Turno extends Model
         return $this->belongsTo(Turno::class, 'turno_padre_id');
     }
 
+    public function turnosHijos(): HasMany
+    {
+        return $this->hasMany(self::class, 'turno_padre_id');
+    }
+
     public function movimientos(): HasMany
     {
         return $this->hasMany(Movimiento::class);

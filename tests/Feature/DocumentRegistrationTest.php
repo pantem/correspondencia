@@ -11,6 +11,7 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -235,6 +236,30 @@ class DocumentRegistrationTest extends TestCase
         $this->getJson('/api/documents?folio='.$folioGeneral)
             ->assertOk()
             ->assertJsonCount(1, 'data');
+    }
+
+    public function test_archivo_se_consulta_con_url_firmada_sin_autenticacion(): void
+    {
+        Storage::fake('local');
+
+        Sanctum::actingAs($this->oficialia());
+
+        $folio = $this->postJson('/api/documents', $this->payloadDocumento())
+            ->assertCreated()
+            ->json('data.folio');
+
+        $this->post('/api/documents/'.$folio.'/archivos', [
+            'archivo' => UploadedFile::fake()->createWithContent(
+                'oficio.pdf',
+                "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF",
+            ),
+        ])->assertCreated();
+
+        $archivo = Document::query()->where('folio', $folio)->firstOrFail()->archivos()->firstOrFail();
+        $url = URL::signedRoute('archivos.publicos.show', ['archivo' => $archivo->id]);
+
+        $this->assertStringStartsWith('%PDF', $this->get($url)->assertOk()->streamedContent());
+        $this->get('/archivos/'.$archivo->id)->assertForbidden();
     }
 
     public function test_carga_pdf_original(): void

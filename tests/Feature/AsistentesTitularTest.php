@@ -11,6 +11,7 @@ use App\Models\Turno;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -154,6 +155,37 @@ class AsistentesTitularTest extends TestCase
         $this->getJson('/api/documents/'.$documento->folio.'/turnos')
             ->assertOk()
             ->assertJsonFragment(['id' => $turno->id]);
+    }
+
+    public function test_asistente_ve_el_volante_del_turno_que_realiza(): void
+    {
+        Storage::fake('local');
+
+        [, $titularUser, $asistente] = $this->crearGrupo();
+        $documento = $this->crearDocumento();
+        $turno = $this->crearTurnoPara($titularUser, $documento);
+
+        $otraArea = Area::factory()->create();
+        $otroResponsable = User::factory()->create(['area_id' => $otraArea->id]);
+
+        $turno->update([
+            'turnado_por_id' => $asistente->id,
+            'responsable_id' => $otroResponsable->id,
+            'area_destino_id' => $otraArea->id,
+        ]);
+        $documento->update(['user_id' => $asistente->id]);
+
+        $volante = $turno->volantes()->firstOrFail();
+
+        Sanctum::actingAs($asistente);
+
+        $this->getJson('/api/documents/'.$documento->folio.'/volantes')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $volante->id]);
+
+        $this->getJson('/api/turnos/'.$turno->id.'/volantes')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $volante->id]);
     }
 
     public function test_asistente_puede_consultar_los_catalogos_del_registro(): void

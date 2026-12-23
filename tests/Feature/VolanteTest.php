@@ -437,7 +437,7 @@ class VolanteTest extends TestCase
             'emitidoAt' => now(),
             'qrImagen' => 'data:image/png;base64,iVBORw0KGgo=',
             'archivosQr' => [
-                ['titulo' => 'expediente.pdf', 'qrImagen' => 'data:image/png;base64,iVBORw0KGgo='],
+                ['tipo' => 'Original', 'version' => 1, 'titulo' => 'expediente.pdf', 'qrImagen' => 'data:image/png;base64,iVBORw0KGgo='],
             ],
             'logos' => ['cdmx' => 'cdmx.webp', 'margarita' => 'margarita.png', 'mascota' => 'mascota.png'],
         ])->render();
@@ -446,6 +446,7 @@ class VolanteTest extends TestCase
         $this->assertStringContainsString(str_replace('-', ' / ', $folio), $html);
         $this->assertStringContainsString('NO APLICA', $html);
         $this->assertStringContainsString('Archivos digitalizados:', $html);
+        $this->assertStringContainsString('Original · v1', $html);
         $this->assertStringContainsString('expediente.pdf', $html);
         $this->assertStringContainsString('Turnos del documento (1)', $html);
         $this->assertStringContainsString('Departamento Jurídico', $html);

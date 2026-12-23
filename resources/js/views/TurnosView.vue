@@ -95,6 +95,19 @@ async function verAcuse(turno) {
     }
 }
 
+async function borrarTurno(turno) {
+    if (!confirm(`¿Borrar el turno #${turno.id}? Esta acción no se puede deshacer.`)) return;
+
+    error.value = '';
+
+    try {
+        await client.delete(`/turnos/${turno.id}`);
+        await cargar();
+    } catch (err) {
+        error.value = err.response?.data?.message || 'No se pudo borrar el turno.';
+    }
+}
+
 onMounted(async () => {
     await cargar();
     try {
@@ -267,6 +280,14 @@ function claseEstado(estado) {
                                     {{ volanteGenerando === turno.id ? 'Generando…' : 'Imprimir volante' }}
                                 </button>
                                 <span v-if="turno.volante_generado" class="text-green-600" title="Volante generado">✓</span>
+                                <button
+                                    v-if="turno.puede_eliminar"
+                                    type="button"
+                                    class="rounded border border-red-300 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                                    @click="borrarTurno(turno)"
+                                >
+                                    Borrar
+                                </button>
                             </div>
                         </td>
                     </tr>

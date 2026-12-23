@@ -382,6 +382,17 @@
         word-break: break-word;
     }
 
+    table.archivos-qr .archivo-tipo {
+        display: block;
+        font-weight: bold;
+        color: #374151;
+    }
+
+    table.archivos-qr .archivo-nombre {
+        display: block;
+        color: #4b5563;
+    }
+
     .firma-electronica {
         margin-top: 8px;
         border: 1px solid #a7f3d0;

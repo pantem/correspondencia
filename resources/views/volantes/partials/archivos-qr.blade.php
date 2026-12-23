@@ -7,7 +7,10 @@
             @foreach ($fila as $archivoQr)
             <td>
                 <img src="{{ $archivoQr['qrImagen'] }}" alt="QR">
-                <div class="archivo-titulo">{{ $archivoQr['titulo'] }}</div>
+                <div class="archivo-titulo">
+                    <span class="archivo-tipo">{{ $archivoQr['tipo'] }} · v{{ $archivoQr['version'] }}</span>
+                    <span class="archivo-nombre">{{ $archivoQr['titulo'] }}</span>
+                </div>
             </td>
             @endforeach
             @for ($i = $fila->count(); $i < 4; $i++)

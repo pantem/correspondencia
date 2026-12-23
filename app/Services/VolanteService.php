@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\OrigenVolante;
+use App\Enums\TipoArchivo;
+use App\Models\Archivo;
 use App\Models\Document;
 use App\Models\Movimiento;
 use App\Models\Turno;
@@ -14,6 +16,7 @@ use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\Writer\PngWriter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 
 class VolanteService
 {
@@ -48,16 +51,7 @@ class VolanteService
 
         $qrImagen = $this->generarQrBase64(url('/documentos/'.$turno->document->folio), 130, 4);
 
-        $archivosQr = $turno->document->archivos->map(function ($archivo) use ($turno): array {
-            return [
-                'titulo' => $archivo->original_name,
-                'qrImagen' => $this->generarQrBase64(
-                    route('documents.archivos.show', ['document' => $turno->document, 'archivo' => $archivo]),
-                    90,
-                    2,
-                ),
-            ];
-        })->all();
+        $archivosQr = $this->archivosQr($turno->document->archivos);
 
         $html = view('volantes.volante', [
             'turno' => $turno,
@@ -150,16 +144,7 @@ class VolanteService
 
         $qrImagen = $this->generarQrBase64(route('movimientos.acuse.show', $movimiento), 130, 4);
 
-        $archivosQr = $turno->document->archivos->map(function ($archivo) use ($turno): array {
-            return [
-                'titulo' => $archivo->original_name,
-                'qrImagen' => $this->generarQrBase64(
-                    route('documents.archivos.show', ['document' => $turno->document, 'archivo' => $archivo]),
-                    90,
-                    2,
-                ),
-            ];
-        })->all();
+        $archivosQr = $this->archivosQr($turno->document->archivos);
 
         $html = view('volantes.volante', [
             'turno' => $turno,
@@ -207,16 +192,7 @@ class VolanteService
 
         $grupos = $this->jerarquia->agruparTurnosPorRaiz($document->turnos);
 
-        $archivosQr = $document->archivos->map(function ($archivo) use ($document): array {
-            return [
-                'titulo' => $archivo->original_name,
-                'qrImagen' => $this->generarQrBase64(
-                    route('documents.archivos.show', ['document' => $document, 'archivo' => $archivo]),
-                    90,
-                    2,
-                ),
-            ];
-        })->all();
+        $archivosQr = $this->archivosQr($document->archivos);
 
         $html = view('volantes.volante-general', [
             'documento' => $document,
@@ -240,6 +216,36 @@ class VolanteService
         );
 
         return Pdf::loadHtml($html)->setPaper('letter')->output();
+    }
+
+    /**
+     * @param  iterable<int, Archivo>  $archivos
+     * @return array<int, array{tipo: string, version: int, titulo: string, qrImagen: string}>
+     */
+    private function archivosQr(iterable $archivos): array
+    {
+        return collect($archivos)->map(function (Archivo $archivo): array {
+            return [
+                'tipo' => $this->etiquetaTipoArchivo($archivo->tipo),
+                'version' => $archivo->version,
+                'titulo' => $archivo->original_name,
+                'qrImagen' => $this->generarQrBase64(
+                    URL::signedRoute('archivos.publicos.show', ['archivo' => $archivo->id]),
+                    90,
+                    2,
+                ),
+            ];
+        })->all();
+    }
+
+    private function etiquetaTipoArchivo(TipoArchivo $tipo): string
+    {
+        return match ($tipo) {
+            TipoArchivo::Original => 'Original',
+            TipoArchivo::Acuse => 'Acuse',
+            TipoArchivo::Evidencia => 'Evidencia',
+            TipoArchivo::Resolucion => 'Resolución',
+        };
     }
 
     private function generarQrBase64(string $data, int $size = 130, int $margin = 4): string

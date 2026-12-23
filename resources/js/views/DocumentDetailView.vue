@@ -222,6 +222,20 @@ async function turnar() {
     }
 }
 
+async function borrarTurno(turno) {
+    if (!confirm(`¿Borrar el turno #${turno.id}? Esta acción no se puede deshacer.`)) return;
+
+    errorTurno.value = '';
+
+    try {
+        await client.delete(`/turnos/${turno.id}`);
+        accion.value = { turnoId: null, tipo: '', notas: '', responsable_id: '' };
+        await Promise.all([cargarTurnos(), cargarVolantes(), cargarHistorial()]);
+    } catch (err) {
+        errorTurno.value = err.response?.data?.message || 'No se pudo borrar el turno.';
+    }
+}
+
 function iniciarAccion(turno, tipo) {
     accion.value = { turnoId: turno.id, tipo, notas: '', responsable_id: '' };
     errorTurno.value = '';
@@ -1120,6 +1134,14 @@ function claseMovimiento(tipo) {
                                         @click="iniciarAccion(turno, 'cancelar')"
                                     >
                                         Cancelar
+                                    </button>
+                                    <button
+                                        v-if="turno.puede_eliminar"
+                                        type="button"
+                                        class="text-red-700 hover:underline"
+                                        @click="borrarTurno(turno)"
+                                    >
+                                        Borrar
                                     </button>
                                 </div>
                             </td>

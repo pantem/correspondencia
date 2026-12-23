@@ -86,6 +86,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/turnos', [TurnoController::class, 'index'])->name('turnos.index');
     Route::get('/turnos/{turno}', [TurnoController::class, 'show'])->name('turnos.show');
+    Route::delete('/turnos/{turno}', [TurnoController::class, 'destroy'])->name('turnos.destroy');
     Route::post('/turnos/{turno}/reasignar', [TurnoController::class, 'reasignar'])->name('turnos.reasignar');
     Route::post('/turnos/{turno}/seguimiento', [TurnoController::class, 'seguimiento'])->middleware('can:turns.respond')->name('turnos.seguimiento');
     Route::post('/turnos/{turno}/resolver', [TurnoController::class, 'resolver'])->middleware('can:turns.respond')->name('turnos.resolver');

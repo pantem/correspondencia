@@ -10,6 +10,7 @@ use App\Models\Turno;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -122,6 +123,106 @@ class TurnadoTest extends TestCase
             ->assertJsonPath('data.0.turno_padre_id', $turno);
 
         $this->assertSame(2, Turno::count());
+    }
+
+    public function test_creador_puede_borrar_turno_recien_creado(): void
+    {
+        Storage::fake('local');
+
+        $folio = $this->crearDocumento();
+
+        $turnoId = $this->postJson('/api/documents/'.$folio.'/turnos', [
+            'turnos' => [$this->payloadTurno()],
+        ])->assertCreated()->json('data.0.id');
+
+        $turno = Turno::findOrFail($turnoId);
+        $volante = $turno->volantes()->firstOrFail();
+
+        Sanctum::actingAs($turno->turnadoPor);
+
+        $this->getJson('/api/documents/'.$folio.'/turnos')
+            ->assertOk()
+            ->assertJsonPath('data.0.puede_eliminar', true);
+
+        $this->deleteJson('/api/turnos/'.$turnoId)->assertNoContent();
+
+        $this->assertDatabaseMissing('turnos', ['id' => $turnoId]);
+        $this->assertDatabaseMissing('movimientos', ['turno_id' => $turnoId]);
+        $this->assertDatabaseMissing('volantes', ['turno_id' => $turnoId]);
+        Storage::disk('local')->assertMissing($volante->path);
+        $this->assertDatabaseHas('audit_logs', ['accion' => 'turno.eliminado']);
+    }
+
+    public function test_no_se_puede_borrar_turno_con_turnos_derivados(): void
+    {
+        Storage::fake('local');
+
+        $folio = $this->crearDocumento();
+        $receptor = $this->areaUser();
+
+        $turnoId = $this->postJson('/api/documents/'.$folio.'/turnos', [
+            'turnos' => [$this->payloadTurno(['responsable_id' => $receptor->id])],
+        ])->assertCreated()->json('data.0.id');
+
+        Sanctum::actingAs($receptor);
+
+        $this->postJson('/api/documents/'.$folio.'/turnos', [
+            'turnos' => [$this->payloadTurno()],
+        ])->assertCreated();
+
+        $turno = Turno::findOrFail($turnoId);
+
+        Sanctum::actingAs($turno->turnadoPor);
+
+        $this->deleteJson('/api/turnos/'.$turnoId)->assertStatus(409);
+
+        $this->assertDatabaseHas('turnos', ['id' => $turnoId]);
+    }
+
+    public function test_no_se_puede_borrar_turno_con_historial(): void
+    {
+        Storage::fake('local');
+
+        $folio = $this->crearDocumento();
+
+        $turnoId = $this->postJson('/api/documents/'.$folio.'/turnos', [
+            'turnos' => [$this->payloadTurno()],
+        ])->assertCreated()->json('data.0.id');
+
+        $turno = Turno::findOrFail($turnoId);
+
+        $turno->movimientos()->create([
+            'tipo' => 'seguimiento',
+            'usuario_origen_id' => $turno->responsable_id ?? $turno->turnado_por_id,
+            'fecha' => now(),
+        ]);
+
+        Sanctum::actingAs($turno->turnadoPor);
+
+        $this->deleteJson('/api/turnos/'.$turnoId)->assertStatus(409);
+
+        $this->assertDatabaseHas('turnos', ['id' => $turnoId]);
+    }
+
+    public function test_otro_usuario_sin_permiso_no_puede_borrar_turno(): void
+    {
+        Storage::fake('local');
+
+        $folio = $this->crearDocumento();
+
+        $turnoId = $this->postJson('/api/documents/'.$folio.'/turnos', [
+            'turnos' => [$this->payloadTurno()],
+        ])->assertCreated()->json('data.0.id');
+
+        Sanctum::actingAs($this->responsableUser());
+
+        $this->getJson('/api/documents/'.$folio.'/turnos')
+            ->assertOk()
+            ->assertJsonPath('data.0.puede_eliminar', false);
+
+        $this->deleteJson('/api/turnos/'.$turnoId)->assertForbidden();
+
+        $this->assertDatabaseHas('turnos', ['id' => $turnoId]);
     }
 
     public function test_area_sin_turno_activo_no_puede_turnar(): void

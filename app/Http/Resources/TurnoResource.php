@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Actions\EliminarTurno;
 use App\Enums\TipoMovimiento;
 use App\Services\AlcanceAsistentes;
 use Illuminate\Http\Request;
@@ -38,6 +39,9 @@ class TurnoResource extends JsonResource
             'responsable' => new UserResource($this->whenLoaded('responsable')),
             'puede_resolver' => $request->user()
                 ? app(AlcanceAsistentes::class)->puedeResolver($request->user(), $this->resource)
+                : false,
+            'puede_eliminar' => $request->user()
+                ? app(EliminarTurno::class)->puede($request->user(), $this->resource)
                 : false,
             'instrucciones' => $this->instrucciones,
             'plazo' => $this->plazo?->toDateString(),

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\EliminarTurno;
 use App\Actions\ReasignarTurno;
 use App\Actions\RegistrarSeguimiento;
 use App\Actions\ResolverTurno;
@@ -383,5 +384,22 @@ class TurnoController extends Controller
         return new TurnoResource(
             $turno->fresh()->load(['areaDestino:id,nombre,siglas', 'responsable:id,name'])
         );
+    }
+
+    /**
+     * Elimina un turno recién creado por error, siempre que no tenga historial
+     * ni turnos derivados.
+     */
+    public function destroy(Request $request, Turno $turno, EliminarTurno $eliminar): Response
+    {
+        abort_unless(
+            $this->alcance->puedeVerTurno($request->user(), $turno),
+            403,
+            'No tiene acceso a este turno.'
+        );
+
+        $eliminar->handle($turno, $request->user(), $request);
+
+        return response()->noContent();
     }
 }
