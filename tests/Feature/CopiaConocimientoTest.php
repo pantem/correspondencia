@@ -426,7 +426,7 @@ class CopiaConocimientoTest extends TestCase
         $this->assertSame(0, Turno::query()->count());
     }
 
-    public function test_asistentes_del_titular_suben_acuse_y_firman_en_ambos_historiales(): void
+    public function test_solo_quien_realiza_el_turno_sube_el_acuse_y_el_asistente_firma_en_ambos_historiales(): void
     {
         Storage::fake('local');
 
@@ -439,7 +439,8 @@ class CopiaConocimientoTest extends TestCase
 
         $copia = $this->crearCopia();
 
-        Sanctum::actingAs($this->admin());
+        $admin = $this->admin();
+        Sanctum::actingAs($admin);
         $this->postJson('/api/copias-conocimiento/'.$copia->id.'/turnos', [
             'responsable_id' => $titularUser->id,
         ])->assertCreated();
@@ -465,7 +466,17 @@ class CopiaConocimientoTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.id', $movimiento->id)
             ->assertJsonPath('data.0.acuse_pendiente', true)
-            ->assertJsonPath('data.0.puede_firmar', true);
+            ->assertJsonPath('data.0.puede_firmar', true)
+            ->assertJsonPath('data.0.puede_subir_acuse', false);
+
+        $this->post('/api/movimientos/'.$movimiento->id.'/acuse', [
+            'archivo' => UploadedFile::fake()->createWithContent(
+                'acuse.pdf',
+                "%PDF-1.4\n%%EOF",
+            ),
+        ])->assertForbidden();
+
+        Sanctum::actingAs($admin);
 
         $this->post('/api/movimientos/'.$movimiento->id.'/acuse', [
             'archivo' => UploadedFile::fake()->createWithContent(

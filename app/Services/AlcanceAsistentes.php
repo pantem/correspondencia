@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Document;
+use App\Models\Movimiento;
 use App\Models\Titular;
 use App\Models\Turno;
 use App\Models\User;
@@ -82,15 +83,47 @@ class AlcanceAsistentes
             return null;
         }
 
-        if ($responsable->titular_id !== null) {
-            return $responsable->relationLoaded('titular')
-                ? $responsable->titular
-                : $responsable->titular()->first();
+        return $this->titularDelUsuario($responsable);
+    }
+
+    /**
+     * El acuse lo digitaliza el grupo del titular del área que realizó el
+     * turno: el propio titular y sus asistentes. Se conserva además al usuario
+     * que hizo el turno para no bloquear el flujo cuando no pertenece a un
+     * grupo de titular (por ejemplo, Oficialía).
+     */
+    public function puedeDigitalizarAcuse(?User $user, ?Movimiento $movimiento): bool
+    {
+        if (! $user || ! $movimiento) {
+            return false;
         }
 
-        return $responsable->relationLoaded('titularComoResponsable')
-            ? $responsable->titularComoResponsable
-            : $responsable->titularComoResponsable()->first();
+        return in_array($user->id, $this->usuariosQuePuedenDigitalizarAcuse($movimiento), true);
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public function usuariosQuePuedenDigitalizarAcuse(Movimiento $movimiento): array
+    {
+        $origen = $movimiento->relationLoaded('usuarioOrigen')
+            ? $movimiento->usuarioOrigen
+            : $movimiento->usuarioOrigen()->first();
+
+        if (! $origen) {
+            return [];
+        }
+
+        $titular = $this->titularDelUsuario($origen)
+            ?? $this->titularDelArea($origen->area_id);
+
+        $ids = [$origen->id];
+
+        if ($titular instanceof Titular) {
+            $ids = array_merge($ids, $this->idsDelTitular($titular));
+        }
+
+        return array_values(array_unique(array_map('intval', $ids)));
     }
 
     /**
@@ -172,6 +205,31 @@ class AlcanceAsistentes
         }
 
         $this->responsablesPorUsuario = [];
+    }
+
+    private function titularDelUsuario(User $usuario): ?Titular
+    {
+        if ($usuario->titular_id !== null) {
+            return $usuario->relationLoaded('titular')
+                ? $usuario->titular
+                : $usuario->titular()->first();
+        }
+
+        return $usuario->relationLoaded('titularComoResponsable')
+            ? $usuario->titularComoResponsable
+            : $usuario->titularComoResponsable()->first();
+    }
+
+    private function titularDelArea(?int $areaId): ?Titular
+    {
+        if ($areaId === null) {
+            return null;
+        }
+
+        return Titular::query()
+            ->where('area_id', $areaId)
+            ->where('activo', true)
+            ->first();
     }
 
     /**

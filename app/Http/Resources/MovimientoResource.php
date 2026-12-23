@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\AlcanceAsistentes;
 use App\Services\FirmaElectronicaService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -38,6 +39,9 @@ class MovimientoResource extends JsonResource
             'puede_firmar' => $request->user()
                 ? app(FirmaElectronicaService::class)->puedeFirmar($request->user(), $this->resource)
                 : false,
+            'puede_subir_acuse' => $request->user() !== null
+                && $request->user()->can('documents.upload')
+                && app(AlcanceAsistentes::class)->puedeDigitalizarAcuse($request->user(), $this->resource),
             'created_at' => $this->created_at,
         ];
     }

@@ -150,7 +150,7 @@ class CopiaConocimientoController extends Controller
         $movimientos = Movimiento::query()
             ->whereIn('turno_id', $turnos)
             ->with([
-                'usuarioOrigen:id,name',
+                'usuarioOrigen:id,name,titular_id,area_id',
                 'responsableAnterior:id,name',
                 'archivos.uploader:id,name',
                 'volantes.emisor:id,name',

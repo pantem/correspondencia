@@ -159,7 +159,7 @@ class TurnoController extends Controller
                 'responsable:id,name',
                 'turnadoPor:id,name',
                 'resueltoPor:id,name',
-                'movimientos.usuarioOrigen:id,name',
+                'movimientos.usuarioOrigen:id,name,titular_id,area_id',
                 'movimientos.responsableAnterior:id,name',
                 'movimientos.archivos',
                 'movimientos.volantes',

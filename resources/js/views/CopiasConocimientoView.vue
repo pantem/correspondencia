@@ -1154,7 +1154,7 @@ onMounted(() => {
 
                         <div v-if="mov.tipo === 'turnado'" class="mt-3 flex flex-wrap items-center gap-2">
                             <label
-                                v-if="auth.has('documents.upload')"
+                                v-if="mov.puede_subir_acuse"
                                 class="inline-flex cursor-pointer items-center gap-2 rounded border px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-100"
                             >
                                 <span>{{ subiendoAcuseCopia[mov.id] ? 'Subiendo…' : 'Digitalizar acuse' }}</span>

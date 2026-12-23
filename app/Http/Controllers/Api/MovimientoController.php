@@ -38,6 +38,12 @@ class MovimientoController extends Controller
             'No tiene acceso a este turno.'
         );
 
+        abort_unless(
+            $this->alcance->puedeDigitalizarAcuse($request->user(), $movimiento),
+            403,
+            'Solo el titular del área que realizó el turno y sus asistentes pueden digitalizar su acuse.'
+        );
+
         $file = $request->file('archivo');
         $hash = hash_file('sha256', $file->getRealPath());
         $documento = $movimiento->turno->document;

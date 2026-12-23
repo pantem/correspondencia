@@ -446,6 +446,8 @@ class FirmaElectronicaTest extends TestCase
             "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF"
         );
 
+        Sanctum::actingAs($movimiento->usuarioOrigen);
+
         $this->post('/api/movimientos/'.$movimiento->id.'/acuse', ['archivo' => $pdf])
             ->assertCreated();
 
