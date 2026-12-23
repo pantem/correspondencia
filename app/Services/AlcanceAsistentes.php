@@ -155,7 +155,8 @@ class AlcanceAsistentes
             return true;
         }
 
-        return in_array($turno->responsable_id, $this->responsablesIds($user), true);
+        return (int) $turno->turnado_por_id === (int) $user->id
+            || in_array($turno->responsable_id, $this->responsablesIds($user), true);
     }
 
     public function puedeVerDocumento(?User $user, ?Document $documento): bool
@@ -197,7 +198,12 @@ class AlcanceAsistentes
             return $query;
         }
 
-        return $query->whereIn('responsable_id', $this->responsablesIds($user));
+        $responsables = $this->responsablesIds($user);
+
+        return $query->where(function (Builder $consulta) use ($user, $responsables): void {
+            $consulta->where('turnado_por_id', $user->id)
+                ->orWhereIn('responsable_id', $responsables);
+        });
     }
 
     public function limpiarCache(?User $user = null): void

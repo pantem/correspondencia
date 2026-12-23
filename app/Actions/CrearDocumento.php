@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Models\Area;
 use App\Models\Document;
 use App\Models\User;
 use App\Services\AuditService;
@@ -28,7 +29,14 @@ class CrearDocumento
 
             $datos['anio'] = $anio;
             $datos['sentido'] = $datos['sentido'] ?? 'recibida';
-            $datos['folio'] = $this->folios->siguiente($anio);
+
+            $area = $this->resolverArea($usuario, $datos['area_id'] ?? null);
+
+            if ($area !== null) {
+                $datos['area_id'] = $area->id;
+            }
+
+            $datos['folio'] = $this->folios->siguiente($area);
             $datos['user_id'] = $usuario->id;
 
             $documento = Document::create($datos);
@@ -44,5 +52,22 @@ class CrearDocumento
 
             return $documento;
         });
+    }
+
+    private function resolverArea(User $usuario, mixed $areaId): ?Area
+    {
+        if ($areaId !== null && $areaId !== '') {
+            return Area::query()->find((int) $areaId);
+        }
+
+        if ($usuario->area_id !== null) {
+            return $usuario->area;
+        }
+
+        if ($usuario->titular_id !== null) {
+            return $usuario->titular?->area;
+        }
+
+        return $usuario->titularComoResponsable?->area;
     }
 }

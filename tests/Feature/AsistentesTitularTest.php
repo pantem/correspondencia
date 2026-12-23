@@ -116,6 +116,57 @@ class AsistentesTitularTest extends TestCase
             ->assertJsonFragment(['folio' => $folio]);
     }
 
+    public function test_asistente_ve_los_turnos_que_realiza(): void
+    {
+        [, , $asistente] = $this->crearGrupo();
+        $documento = $this->crearDocumento();
+        $documento->update(['user_id' => $asistente->id]);
+
+        $otraArea = Area::factory()->create();
+        $otroResponsable = User::factory()->create(['area_id' => $otraArea->id]);
+
+        $turno = Turno::create([
+            'document_id' => $documento->id,
+            'area_destino_id' => $otraArea->id,
+            'tipo_asignacion' => 'atencion',
+            'estado' => 'pendiente',
+            'responsable_id' => $otroResponsable->id,
+            'turnado_por_id' => $asistente->id,
+            'es_turnado_inicial' => true,
+        ]);
+        $turno->movimientos()->create([
+            'tipo' => 'turnado',
+            'usuario_origen_id' => $asistente->id,
+            'fecha' => now(),
+            'acuse_pendiente' => true,
+        ]);
+
+        Sanctum::actingAs($asistente);
+
+        $this->getJson('/api/turnos')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $turno->id]);
+
+        $this->getJson('/api/turnos/'.$turno->id)
+            ->assertOk()
+            ->assertJsonPath('data.id', $turno->id);
+
+        $this->getJson('/api/documents/'.$documento->folio.'/turnos')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $turno->id]);
+    }
+
+    public function test_asistente_puede_consultar_los_catalogos_del_registro(): void
+    {
+        [, , $asistente] = $this->crearGrupo();
+
+        Sanctum::actingAs($asistente);
+
+        $this->getJson('/api/admin/tipos-correspondencia')->assertOk();
+        $this->getJson('/api/admin/razones-sociales')->assertOk();
+        $this->getJson('/api/admin/prioridades')->assertOk();
+    }
+
     public function test_admin_vincula_usuario_y_asistentes_del_titular(): void
     {
         $titular = Titular::factory()->create();

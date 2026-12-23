@@ -403,7 +403,7 @@ class CopiaConocimientoTest extends TestCase
             'asunto' => 'Documento atendible posterior a la copia',
         ])
             ->assertCreated()
-            ->assertJsonPath('data.folio', sprintf('0001-%d', now()->year));
+            ->assertJsonPath('data.folio', 'GEN-0001');
     }
 
     public function test_solo_admin_con_permiso_turnar_puede_turnar_una_copia(): void

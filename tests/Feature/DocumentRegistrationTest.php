@@ -65,11 +65,11 @@ class DocumentRegistrationTest extends TestCase
 
         $response
             ->assertCreated()
-            ->assertJsonPath('data.folio', sprintf('%04d-%d', 1, now()->year))
+            ->assertJsonPath('data.folio', 'GEN-0001')
             ->assertJsonPath('data.asunto', 'Solicitud de informe anual');
 
         $this->assertDatabaseHas('documents', [
-            'folio' => sprintf('%04d-%d', 1, now()->year),
+            'folio' => 'GEN-0001',
             'estado' => 'registrado',
         ]);
     }
@@ -84,9 +84,39 @@ class DocumentRegistrationTest extends TestCase
         $folios = Document::query()->orderBy('id')->pluck('folio')->all();
 
         $this->assertSame([
-            sprintf('%04d-%d', 1, now()->year),
-            sprintf('%04d-%d', 2, now()->year),
+            'GEN-0001',
+            'GEN-0002',
         ], $folios);
+    }
+
+    public function test_los_folios_se_separan_por_area_que_registra(): void
+    {
+        $areaA = Area::factory()->create(['siglas' => 'OP']);
+        $areaB = Area::factory()->create(['siglas' => 'DG']);
+
+        $usuarioA = User::factory()->create(['area_id' => $areaA->id]);
+        $usuarioA->roles()->attach(Role::query()->where('slug', 'oficialia')->firstOrFail());
+
+        $usuarioB = User::factory()->create(['area_id' => $areaB->id]);
+        $usuarioB->roles()->attach(Role::query()->where('slug', 'oficialia')->firstOrFail());
+
+        Sanctum::actingAs($usuarioA);
+
+        $this->postJson('/api/documents', $this->payloadDocumento())
+            ->assertCreated()
+            ->assertJsonPath('data.folio', 'OP-0001');
+        $this->postJson('/api/documents', $this->payloadDocumento())
+            ->assertCreated()
+            ->assertJsonPath('data.folio', 'OP-0002');
+
+        Sanctum::actingAs($usuarioB);
+
+        $this->postJson('/api/documents', $this->payloadDocumento())
+            ->assertCreated()
+            ->assertJsonPath('data.folio', 'DG-0001');
+
+        $this->assertDatabaseHas('documents', ['folio' => 'OP-0001', 'area_id' => $areaA->id]);
+        $this->assertDatabaseHas('documents', ['folio' => 'DG-0001', 'area_id' => $areaB->id]);
     }
 
     public function test_el_folio_es_independiente_del_oficio_original(): void
@@ -184,10 +214,10 @@ class DocumentRegistrationTest extends TestCase
             'area_id' => $area->id,
         ]))->assertCreated();
 
-        $this->postJson('/api/documents', $this->payloadDocumento([
+        $folioGeneral = $this->postJson('/api/documents', $this->payloadDocumento([
             'asunto' => 'Informe contable',
             'remitente' => 'Pedro López',
-        ]))->assertCreated();
+        ]))->assertCreated()->json('data.folio');
 
         $this->getJson('/api/documents?asunto=hidraulica')
             ->assertOk()
@@ -202,7 +232,7 @@ class DocumentRegistrationTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data');
 
-        $this->getJson('/api/documents?folio='.sprintf('%04d-%d', 2, now()->year))
+        $this->getJson('/api/documents?folio='.$folioGeneral)
             ->assertOk()
             ->assertJsonCount(1, 'data');
     }

@@ -97,7 +97,7 @@ class ReporteTest extends TestCase
 
     public function test_export_documentos_csv_respeta_filtros(): void
     {
-        $this->crearDocumentoConTurno();
+        $folio = $this->crearDocumentoConTurno();
 
         Sanctum::actingAs($this->oficialia());
 
@@ -106,7 +106,7 @@ class ReporteTest extends TestCase
 
         $this->assertStringStartsWith("\xEF\xBB\xBF", $contenido);
         $this->assertStringContainsString('Folio', $contenido);
-        $this->assertStringContainsString('0001-2026', $contenido);
+        $this->assertStringContainsString($folio, $contenido);
         $this->assertStringContainsString('Solicitud de obra', $contenido);
         $this->assertStringContainsString(
             'attachment',
@@ -114,24 +114,24 @@ class ReporteTest extends TestCase
         );
 
         $vacio = $this->get('/api/documents/export?folio=NO-EXISTE')->streamedContent();
-        $this->assertStringNotContainsString('0001-2026', $vacio);
+        $this->assertStringNotContainsString($folio, $vacio);
         $this->assertStringContainsString('Folio', $vacio);
     }
 
     public function test_export_turnos_csv_con_filtro_de_acuse_pendiente(): void
     {
-        $this->crearDocumentoConTurno();
+        $folio = $this->crearDocumentoConTurno();
 
         Sanctum::actingAs($this->oficialia());
 
         $conAcuse = $this->get('/api/turnos/export?acuse_pendiente=1')->streamedContent();
 
         $this->assertStringContainsString('Turno', $conAcuse);
-        $this->assertStringContainsString('0001-2026', $conAcuse);
+        $this->assertStringContainsString($folio, $conAcuse);
         $this->assertStringContainsString('Si', $conAcuse);
 
         $sinCoincidencias = $this->get('/api/turnos/export?acuse_pendiente=1&estado=resuelto')->streamedContent();
-        $this->assertStringNotContainsString('0001-2026', $sinCoincidencias);
+        $this->assertStringNotContainsString($folio, $sinCoincidencias);
     }
 
     public function test_exportaciones_requieren_documents_view(): void
