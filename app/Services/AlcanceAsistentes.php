@@ -96,10 +96,22 @@ class AlcanceAsistentes
             ? $turno->turnosHijos
             : $turno->turnosHijos()->get(['id', 'turno_padre_id', 'turnado_por_id']);
 
-        return $hijos->contains(
+        if ($hijos->contains(
             fn (Turno $hijo): bool => $hijo->turnado_por_id !== null
                 && in_array((int) $hijo->turnado_por_id, $grupo, true),
-        );
+        )) {
+            return true;
+        }
+
+        // Datos anteriores a la corrección del turno padre: el turno derivado
+        // quedó con turno_padre_id nulo; se detecta por ser posterior en el
+        // mismo documento y haber sido creado por el mismo grupo.
+        return Turno::query()
+            ->where('document_id', $turno->document_id)
+            ->where('id', '>', $turno->id)
+            ->whereNull('turno_padre_id')
+            ->whereIn('turnado_por_id', $grupo)
+            ->exists();
     }
 
     /**

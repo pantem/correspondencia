@@ -11,9 +11,11 @@ use Illuminate\Support\Collection;
 
 class JerarquiaAreas
 {
+    public function __construct(private AlcanceAsistentes $alcance) {}
+
     /**
-     * Mapa de áreas cargado una sola vez por instancia para evitar consultas
-     * repetidas al resolver raíces y ramas.
+     * Mapa de ǭreas cargado una sola vez por instancia para evitar consultas
+     * repetidas al resolver ra��ces y ramas.
      *
      * @var array<int, Area>|null
      */
@@ -62,13 +64,13 @@ class JerarquiaAreas
     }
 
     /**
-     * Turno activo del usuario en un documento; define la rama desde la que
-     * se realiza un turnado interno.
+     * Turno activo del grupo del usuario (titular y asistentes) en un
+     * documento; define la rama y el origen del turnado interno.
      */
     public function turnoOrigen(Document $document, User $user): ?Turno
     {
         return $document->turnos()
-            ->where('responsable_id', $user->id)
+            ->whereIn('responsable_id', $this->alcance->responsablesIds($user))
             ->whereIn('estado', [EstadoTurno::Pendiente->value, EstadoTurno::EnTramite->value])
             ->latest('id')
             ->first();

@@ -73,7 +73,7 @@ class StoreTurnosRequest extends FormRequest
 
             $user = $this->user();
 
-            if ($user === null || $user->can('documents.create')) {
+            if ($user === null) {
                 return;
             }
 

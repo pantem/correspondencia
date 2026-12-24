@@ -35,12 +35,11 @@ class TurnarDocumento
      */
     public function handle(Document $documento, array $turnos, User $usuario, ?Request $request = null): Collection
     {
+        $turnoOrigen = $this->jerarquia->turnoOrigen($documento, $usuario);
         $esOficialia = $usuario->hasPermission('documents.create');
-        $turnoOrigen = $esOficialia ? null : $this->jerarquia->turnoOrigen($documento, $usuario);
 
-        if (! $esOficialia) {
-            abort_unless(
-                $turnoOrigen !== null,
+        if ($turnoOrigen === null && ! $esOficialia) {
+            abort(
                 403,
                 'Solo Oficialía puede turnar inicialmente; para un turnado interno debe ser responsable de un turno activo del documento.'
             );

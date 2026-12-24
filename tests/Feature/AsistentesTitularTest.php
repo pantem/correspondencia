@@ -400,6 +400,104 @@ class AsistentesTitularTest extends TestCase
         $this->postJson('/api/turnos/'.$turnoBId.'/resolver')->assertOk();
     }
 
+    public function test_turno_legado_sin_padre_oculta_resolver_al_grupo_que_turno(): void
+    {
+        Storage::fake('local');
+
+        [, $titularA, $asistenteA] = $this->crearGrupo();
+        [, $titularBUser, $asistenteB] = $this->crearGrupo();
+
+        $documento = $this->crearDocumento();
+        $turnoA = $this->crearTurnoPara($titularA, $documento);
+        $turnoB = $this->crearTurnoPara($titularBUser, $documento);
+
+        $turnoB->update([
+            'turno_padre_id' => null,
+            'turnado_por_id' => $asistenteA->id,
+        ]);
+
+        Sanctum::actingAs($titularA);
+
+        $this->getJson('/api/documents/'.$documento->folio.'/turnos')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $turnoA->id)
+            ->assertJsonPath('data.0.puede_resolver', false)
+            ->assertJsonPath('data.1.puede_resolver', false);
+
+        $this->postJson('/api/turnos/'.$turnoA->id.'/resolver')->assertForbidden();
+        $this->postJson('/api/turnos/'.$turnoB->id.'/resolver')->assertForbidden();
+
+        Sanctum::actingAs($asistenteA);
+
+        $this->getJson('/api/documents/'.$documento->folio.'/turnos')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $turnoA->id)
+            ->assertJsonPath('data.0.puede_resolver', false);
+
+        $this->postJson('/api/turnos/'.$turnoA->id.'/resolver')->assertForbidden();
+
+        Sanctum::actingAs($asistenteB);
+
+        $this->getJson('/api/documents/'.$documento->folio.'/turnos')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $turnoB->id)
+            ->assertJsonPath('data.0.puede_resolver', true);
+
+        $this->postJson('/api/turnos/'.$turnoB->id.'/resolver')->assertOk();
+    }
+
+    public function test_asistente_con_permiso_de_registro_turna_interno_con_turno_padre(): void
+    {
+        Storage::fake('local');
+
+        [, $titularA, $asistenteA] = $this->crearGrupo();
+        [$titularB, $titularBUser] = $this->crearGrupo();
+
+        Role::query()->where('slug', 'asistente')->firstOrFail()
+            ->permissions()->attach(
+                Permission::query()
+                    ->whereIn('slug', ['documents.create', 'documents.turn'])
+                    ->pluck('id')
+                    ->all(),
+            );
+
+        $documento = $this->crearDocumento();
+        $turnoA = $this->crearTurnoPara($titularA, $documento);
+
+        Sanctum::actingAs($asistenteA);
+
+        $turnoBId = $this->postJson('/api/documents/'.$documento->folio.'/turnos', [
+            'turnos' => [[
+                'area_id' => $titularB->area_id,
+                'tipo_asignacion' => 'atencion',
+                'responsable_id' => $titularBUser->id,
+            ]],
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.0.turno_padre_id', $turnoA->id)
+            ->json('data.0.id');
+
+        $this->getJson('/api/documents/'.$documento->folio.'/turnos')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $turnoA->id)
+            ->assertJsonPath('data.0.puede_resolver', false)
+            ->assertJsonPath('data.1.id', $turnoBId)
+            ->assertJsonPath('data.1.puede_resolver', false);
+
+        $this->postJson('/api/turnos/'.$turnoA->id.'/resolver')->assertForbidden();
+
+        Sanctum::actingAs($titularA);
+
+        $this->getJson('/api/documents/'.$documento->folio.'/turnos')
+            ->assertOk()
+            ->assertJsonPath('data.0.puede_resolver', false);
+
+        $this->postJson('/api/turnos/'.$turnoA->id.'/resolver')->assertForbidden();
+
+        Sanctum::actingAs($titularBUser);
+        $this->postJson('/api/turnos/'.$turnoBId.'/resolver')->assertOk();
+    }
+
     public function test_turno_sin_responsable_lo_resuelve_el_grupo_del_area_destino(): void
     {
         Storage::fake('local');

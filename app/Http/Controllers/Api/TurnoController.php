@@ -85,7 +85,7 @@ class TurnoController extends Controller
         $this->authorize('documents.turn');
 
         $user = $request->user();
-        $origen = $user->can('documents.create') ? null : $jerarquia->turnoOrigen($document, $user);
+        $origen = $jerarquia->turnoOrigen($document, $user);
 
         if ($origen === null && ! $user->can('documents.create')) {
             abort(403, 'Solo Oficialía o el responsable de un turno activo puede turnar este documento.');
