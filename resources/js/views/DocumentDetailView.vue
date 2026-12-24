@@ -5,6 +5,7 @@ import client from '../api/client';
 import { abrirEnNuevaVentana, descargar } from '../api/descargar';
 import { useAuthStore } from '../stores/auth';
 import PrioridadSelect from '../components/PrioridadSelect.vue';
+import Spinner from '../components/Spinner.vue';
 
 const props = defineProps({ folio: { type: String, required: true } });
 
@@ -17,7 +18,12 @@ const areas = ref([]);
 const areasCorreccion = ref([]);
 const usuarios = ref([]);
 const error = ref('');
+const abriendo = ref({});
 const editando = ref(false);
+const guardandoDocumento = ref(false);
+const borrando = ref(null);
+const abriendoFirma = ref(null);
+const ejecutandoAccion = ref(false);
 const subiendo = ref(false);
 const subiendoResolucion = ref(false);
 const archivoInput = ref(null);
@@ -27,7 +33,7 @@ const turnando = ref(false);
 const errorTurno = ref('');
 
 const volantes = ref([]);
-const volanteGenerando = ref(false);
+const volanteGenerando = ref(null);
 const volanteGeneralGenerando = ref(false);
 const historial = ref([]);
 const cargandoHistorial = ref(false);
@@ -225,6 +231,7 @@ async function turnar() {
 async function borrarTurno(turno) {
     if (!confirm(`¿Borrar el turno #${turno.id}? Esta acción no se puede deshacer.`)) return;
 
+    borrando.value = turno.id;
     errorTurno.value = '';
 
     try {
@@ -233,6 +240,8 @@ async function borrarTurno(turno) {
         await Promise.all([cargarTurnos(), cargarVolantes(), cargarHistorial()]);
     } catch (err) {
         errorTurno.value = err.response?.data?.message || 'No se pudo borrar el turno.';
+    } finally {
+        borrando.value = null;
     }
 }
 
@@ -243,6 +252,7 @@ function iniciarAccion(turno, tipo) {
 
 async function ejecutarAccion() {
     const { turnoId, tipo } = accion.value;
+    ejecutandoAccion.value = true;
     errorTurno.value = '';
     try {
         if (tipo === 'seguimiento') {
@@ -265,6 +275,8 @@ async function ejecutarAccion() {
         } else {
             errorTurno.value = err.response?.data?.message || 'No se pudo ejecutar la acción.';
         }
+    } finally {
+        ejecutandoAccion.value = false;
     }
 }
 
@@ -295,6 +307,7 @@ function iniciarEdicion() {
 }
 
 async function guardar() {
+    guardandoDocumento.value = true;
     error.value = '';
     try {
         const payload = { ...form };
@@ -307,6 +320,8 @@ async function guardar() {
         } else {
             error.value = err.response?.data?.message || 'No se pudo actualizar el documento.';
         }
+    } finally {
+        guardandoDocumento.value = false;
     }
 }
 
@@ -362,7 +377,7 @@ async function subirResolucion(event) {
 }
 
 async function generarVolante(turnoId) {
-    volanteGenerando.value = true;
+    volanteGenerando.value = turnoId;
     errorTurno.value = '';
     try {
         await client.post(`/turnos/${turnoId}/volantes`);
@@ -370,33 +385,59 @@ async function generarVolante(turnoId) {
     } catch (err) {
         errorTurno.value = err.response?.data?.message || 'No se pudo generar el volante.';
     } finally {
-        volanteGenerando.value = false;
+        volanteGenerando.value = null;
     }
 }
 
 async function abrirVolantePdf(volanteId) {
+    const key = `pdf-${volanteId}`;
+    abriendo.value[key] = true;
+    error.value = '';
     try {
         await abrirEnNuevaVentana(`/volantes/${volanteId}/pdf`);
     } catch (err) {
         error.value = err.response?.data?.message || 'No se pudo abrir el volante.';
+    } finally {
+        abriendo.value[key] = false;
     }
 }
 
 async function abrirAcuseTurno(turno) {
+    const key = `acuse-turno-${turno.id}`;
+    abriendo.value[key] = true;
     error.value = '';
     try {
         await abrirEnNuevaVentana(turno.acuse_url || `/turnos/${turno.id}/acuse`);
     } catch (err) {
         error.value = err.response?.data?.message || 'No se pudo abrir el acuse.';
+    } finally {
+        abriendo.value[key] = false;
     }
 }
 
 async function abrirAcuseMovimiento(mov) {
+    const key = `acuse-mov-${mov.id}`;
+    abriendo.value[key] = true;
     error.value = '';
     try {
         await abrirEnNuevaVentana(mov.acuse_url || `/movimientos/${mov.id}/acuse`);
     } catch (err) {
         error.value = err.response?.data?.message || 'No se pudo abrir el acuse.';
+    } finally {
+        abriendo.value[key] = false;
+    }
+}
+
+async function abrirArchivo(archivo) {
+    const key = `archivo-${archivo.id}`;
+    abriendo.value[key] = true;
+    error.value = '';
+    try {
+        await abrirEnNuevaVentana(archivo.url, archivo.mime_type);
+    } catch {
+        error.value = 'No se pudo abrir el archivo.';
+    } finally {
+        abriendo.value[key] = false;
     }
 }
 
@@ -413,10 +454,15 @@ async function abrirVolanteGeneral() {
 }
 
 async function descargarVolante(volanteId) {
+    const key = `descarga-${volanteId}`;
+    abriendo.value[key] = true;
+    error.value = '';
     try {
         await descargar(`/volantes/${volanteId}/pdf`, 'volante.pdf');
     } catch (err) {
         error.value = err.response?.data?.message || 'No se pudo descargar el volante.';
+    } finally {
+        abriendo.value[key] = false;
     }
 }
 
@@ -489,6 +535,7 @@ function cerrarFirma() {
 }
 
 async function abrirFirma(mov) {
+    abriendoFirma.value = mov.id;
     firma.abierta = true;
     firma.movimientoId = mov.id;
     firma.certificado = null;
@@ -512,6 +559,7 @@ async function abrirFirma(mov) {
         firma.error = err.response?.data?.message || 'No se pudo consultar su certificado.';
     } finally {
         firma.cargando = false;
+        abriendoFirma.value = null;
     }
 }
 
@@ -731,8 +779,13 @@ function claseMovimiento(tipo) {
                         <textarea v-model="form.observaciones" rows="2" class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"></textarea>
                     </label>
                     <div class="flex gap-3 sm:col-span-2">
-                        <button type="submit" class="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700">
-                            Guardar
+                        <button
+                            type="submit"
+                            class="inline-flex items-center gap-1.5 rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:cursor-wait disabled:opacity-50"
+                            :disabled="guardandoDocumento"
+                        >
+                            <Spinner v-if="guardandoDocumento" />
+                            <span>{{ guardandoDocumento ? 'Guardando…' : 'Guardar' }}</span>
                         </button>
                         <button type="button" class="rounded border px-4 py-2 text-sm text-gray-600 hover:bg-gray-100" @click="editando = false">
                             Cancelar
@@ -835,10 +888,12 @@ function claseMovimiento(tipo) {
                         <div class="min-w-0">
                             <button
                                 type="button"
-                                class="block truncate text-left text-primary-700 hover:underline"
-                                @click="abrirEnNuevaVentana(archivo.url, archivo.mime_type)"
+                                class="inline-flex max-w-full items-center gap-1 text-left text-primary-700 hover:underline disabled:cursor-wait disabled:opacity-60"
+                                :disabled="abriendo[`archivo-${archivo.id}`]"
+                                @click="abrirArchivo(archivo)"
                             >
-                                {{ archivo.original_name }}
+                                <Spinner v-if="abriendo[`archivo-${archivo.id}`]" />
+                                <span class="truncate">{{ archivo.original_name }}</span>
                             </button>
                             <span class="text-xs text-gray-500">
                                 {{ archivo.tipo }} · {{ (archivo.size / 1024).toFixed(1) }} KB
@@ -859,6 +914,7 @@ function claseMovimiento(tipo) {
                         class="mt-2 inline-flex cursor-pointer items-center gap-2 rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
                         :class="{ 'opacity-50 pointer-events-none': subiendo }"
                     >
+                        <Spinner v-if="subiendo" />
                         <span>{{ subiendo ? 'Subiendo…' : 'Seleccionar PDF' }}</span>
                         <input
                             ref="archivoInput"
@@ -904,26 +960,33 @@ function claseMovimiento(tipo) {
                     <div class="flex flex-wrap gap-2 text-xs">
                         <button
                             type="button"
-                            class="rounded border px-3 py-1.5 text-primary-700 hover:bg-primary-50"
+                            class="inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-primary-700 hover:bg-primary-50 disabled:cursor-wait disabled:opacity-60"
+                            :disabled="abriendo[`pdf-${volante.id}`]"
+                            :aria-busy="Boolean(abriendo[`pdf-${volante.id}`])"
                             @click="abrirVolantePdf(volante.id)"
                         >
-                            Ver PDF
+                            <Spinner v-if="abriendo[`pdf-${volante.id}`]" />
+                            <span>{{ abriendo[`pdf-${volante.id}`] ? 'Abriendo…' : 'Ver PDF' }}</span>
                         </button>
                         <button
                             type="button"
-                            class="rounded border px-3 py-1.5 text-gray-700 hover:bg-gray-100"
+                            class="inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-gray-700 hover:bg-gray-100 disabled:cursor-wait disabled:opacity-60"
+                            :disabled="abriendo[`descarga-${volante.id}`]"
+                            :aria-busy="Boolean(abriendo[`descarga-${volante.id}`])"
                             @click="descargarVolante(volante.id)"
                         >
-                            Descargar
+                            <Spinner v-if="abriendo[`descarga-${volante.id}`]" />
+                            <span>{{ abriendo[`descarga-${volante.id}`] ? 'Descargando…' : 'Descargar' }}</span>
                         </button>
                         <button
                             v-if="auth.has('turns.update')"
                             type="button"
-                            class="rounded border px-3 py-1.5 text-gray-700 hover:bg-gray-100 disabled:opacity-50"
-                            :disabled="volanteGenerando"
+                            class="inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-gray-700 hover:bg-gray-100 disabled:cursor-wait disabled:opacity-50"
+                            :disabled="volanteGenerando === volante.turno_id"
                             @click="generarVolante(volante.turno_id)"
                         >
-                            Nueva versión
+                            <Spinner v-if="volanteGenerando === volante.turno_id" />
+                            <span>{{ volanteGenerando === volante.turno_id ? 'Generando…' : 'Nueva versión' }}</span>
                         </button>
                     </div>
                 </li>
@@ -940,11 +1003,12 @@ function claseMovimiento(tipo) {
                     <button
                         v-if="!auth.user?.es_asistente"
                         type="button"
-                        class="rounded border px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                        class="inline-flex items-center gap-1.5 rounded border px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:cursor-wait disabled:opacity-50"
                         :disabled="volanteGeneralGenerando"
                         @click="abrirVolanteGeneral"
                     >
-                        {{ volanteGeneralGenerando ? 'Generando…' : 'Volante general' }}
+                        <Spinner v-if="volanteGeneralGenerando" />
+                        <span>{{ volanteGeneralGenerando ? 'Generando…' : 'Volante general' }}</span>
                     </button>
                     <button
                         v-if="auth.has('documents.turn') && !mostrarFormTurno"
@@ -1013,11 +1077,12 @@ function claseMovimiento(tipo) {
                     </button>
                     <button
                         type="button"
-                        class="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+                        class="inline-flex items-center gap-1.5 rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:cursor-wait disabled:opacity-50"
                         :disabled="turnando"
                         @click="turnar"
                     >
-                        {{ turnando ? 'Turnando…' : 'Confirmar turnado' }}
+                        <Spinner v-if="turnando" />
+                        <span>{{ turnando ? 'Turnando…' : 'Confirmar turnado' }}</span>
                     </button>
                     <button type="button" class="rounded border px-4 py-2 text-sm text-gray-600 hover:bg-gray-100" @click="mostrarFormTurno = false">
                         Cancelar
@@ -1078,11 +1143,14 @@ function claseMovimiento(tipo) {
                                 <button
                                     v-if="turno.firmado"
                                     type="button"
-                                    class="rounded border border-emerald-600 px-2 py-1 font-medium text-emerald-700 hover:bg-emerald-50"
+                                    class="inline-flex items-center gap-1.5 rounded border border-emerald-600 px-2 py-1 font-medium text-emerald-700 hover:bg-emerald-50 disabled:cursor-wait disabled:opacity-60"
+                                    :disabled="abriendo[`acuse-turno-${turno.id}`]"
+                                    :aria-busy="Boolean(abriendo[`acuse-turno-${turno.id}`])"
                                     title="Consultar el volante firmado electrónicamente como acuse de recibo."
                                     @click="abrirAcuseTurno(turno)"
                                 >
-                                    Ver acuse
+                                    <Spinner v-if="abriendo[`acuse-turno-${turno.id}`]" />
+                                    <span>{{ abriendo[`acuse-turno-${turno.id}`] ? 'Abriendo…' : 'Ver acuse' }}</span>
                                 </button>
                                 <span
                                     v-else-if="turno.acuse_pendiente"
@@ -1138,10 +1206,12 @@ function claseMovimiento(tipo) {
                                     <button
                                         v-if="turno.puede_eliminar"
                                         type="button"
-                                        class="text-red-700 hover:underline"
+                                        class="inline-flex items-center gap-1 text-red-700 hover:underline disabled:cursor-wait disabled:opacity-60"
+                                        :disabled="borrando === turno.id"
                                         @click="borrarTurno(turno)"
                                     >
-                                        Borrar
+                                        <Spinner v-if="borrando === turno.id" />
+                                        <span>{{ borrando === turno.id ? 'Borrando…' : 'Borrar' }}</span>
                                     </button>
                                 </div>
                             </td>
@@ -1195,11 +1265,12 @@ function claseMovimiento(tipo) {
                 <div class="mt-3 flex flex-wrap gap-3">
                     <button
                         type="button"
-                        class="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+                        class="inline-flex items-center gap-1.5 rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:cursor-wait disabled:opacity-50"
                         :disabled="correccion.guardando"
                         @click="guardarCorreccion"
                     >
-                        {{ correccion.guardando ? 'Guardando…' : 'Guardar corrección' }}
+                        <Spinner v-if="correccion.guardando" />
+                        <span>{{ correccion.guardando ? 'Guardando…' : 'Guardar corrección' }}</span>
                     </button>
                     <button type="button" class="rounded border px-4 py-2 text-sm text-gray-600 hover:bg-gray-100" @click="cancelarCorreccion">
                         Cancelar
@@ -1231,10 +1302,12 @@ function claseMovimiento(tipo) {
                     </label>
                     <button
                         type="button"
-                        class="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
+                        class="inline-flex items-center gap-1.5 rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:cursor-wait disabled:opacity-50"
+                        :disabled="ejecutandoAccion"
                         @click="ejecutarAccion"
                     >
-                        Confirmar
+                        <Spinner v-if="ejecutandoAccion" />
+                        <span>{{ ejecutandoAccion ? 'Confirmando…' : 'Confirmar' }}</span>
                     </button>
                     <button
                         type="button"
@@ -1253,8 +1326,14 @@ function claseMovimiento(tipo) {
                     Historial de movimientos
                     <span class="text-sm font-normal text-gray-500">({{ historial.length }})</span>
                 </h2>
-                <button type="button" class="rounded border px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100" @click="cargarHistorial">
-                    Actualizar
+                <button
+                    type="button"
+                    class="inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 disabled:cursor-wait disabled:opacity-50"
+                    :disabled="cargandoHistorial"
+                    @click="cargarHistorial"
+                >
+                    <Spinner v-if="cargandoHistorial" />
+                    <span>{{ cargandoHistorial ? 'Cargando…' : 'Actualizar' }}</span>
                 </button>
             </div>
 
@@ -1295,6 +1374,7 @@ function claseMovimiento(tipo) {
                             v-if="mov.puede_subir_acuse"
                             class="inline-flex cursor-pointer items-center gap-2 rounded border px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-100"
                         >
+                            <Spinner v-if="subiendoAcuse[mov.id]" />
                             <span>{{ subiendoAcuse[mov.id] ? 'Subiendo…' : 'Digitalizar acuse' }}</span>
                             <input
                                 :ref="(el) => (acuseInputs[mov.id] = el)"
@@ -1309,10 +1389,12 @@ function claseMovimiento(tipo) {
                             <li v-for="archivo in mov.archivos" :key="archivo.id" class="text-xs">
                                 <button
                                     type="button"
-                                    class="text-primary-700 hover:underline"
-                                    @click="abrirEnNuevaVentana(archivo.url, archivo.mime_type)"
+                                    class="inline-flex items-center gap-1 text-primary-700 hover:underline disabled:cursor-wait disabled:opacity-60"
+                                    :disabled="abriendo[`archivo-${archivo.id}`]"
+                                    @click="abrirArchivo(archivo)"
                                 >
-                                    {{ archivo.original_name }} (v{{ archivo.version }})
+                                    <Spinner v-if="abriendo[`archivo-${archivo.id}`]" />
+                                    <span>{{ archivo.original_name }} (v{{ archivo.version }})</span>
                                 </button>
                             </li>
                         </ul>
@@ -1323,6 +1405,7 @@ function claseMovimiento(tipo) {
                             v-if="auth.has('documents.upload')"
                             class="inline-flex cursor-pointer items-center gap-2 rounded border px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-100"
                         >
+                            <Spinner v-if="subiendoResolucionMov[mov.id]" />
                             <span>{{ subiendoResolucionMov[mov.id] ? 'Subiendo…' : 'Cargar resolución' }}</span>
                             <input
                                 :ref="(el) => (resolucionInputs[mov.id] = el)"
@@ -1337,10 +1420,12 @@ function claseMovimiento(tipo) {
                             <li v-for="archivo in mov.archivos" :key="archivo.id" class="text-xs">
                                 <button
                                     type="button"
-                                    class="text-primary-700 hover:underline"
-                                    @click="abrirEnNuevaVentana(archivo.url, archivo.mime_type)"
+                                    class="inline-flex items-center gap-1 text-primary-700 hover:underline disabled:cursor-wait disabled:opacity-60"
+                                    :disabled="abriendo[`archivo-${archivo.id}`]"
+                                    @click="abrirArchivo(archivo)"
                                 >
-                                    {{ archivo.original_name }} (v{{ archivo.version }})
+                                    <Spinner v-if="abriendo[`archivo-${archivo.id}`]" />
+                                    <span>{{ archivo.original_name }} (v{{ archivo.version }})</span>
                                 </button>
                             </li>
                         </ul>
@@ -1378,20 +1463,25 @@ function claseMovimiento(tipo) {
                         </p>
                         <button
                             type="button"
-                            class="mt-2 rounded border border-emerald-600 px-3 py-1.5 font-medium text-emerald-700 hover:bg-emerald-100"
+                            class="mt-2 inline-flex items-center gap-1.5 rounded border border-emerald-600 px-3 py-1.5 font-medium text-emerald-700 hover:bg-emerald-100 disabled:cursor-wait disabled:opacity-60"
+                            :disabled="abriendo[`acuse-mov-${mov.id}`]"
+                            :aria-busy="Boolean(abriendo[`acuse-mov-${mov.id}`])"
                             @click="abrirAcuseMovimiento(mov)"
                         >
-                            Ver acuse
+                            <Spinner v-if="abriendo[`acuse-mov-${mov.id}`]" />
+                            <span>{{ abriendo[`acuse-mov-${mov.id}`] ? 'Abriendo…' : 'Ver acuse' }}</span>
                         </button>
                     </div>
 
                     <div v-else-if="mov.puede_firmar" class="mt-3 flex flex-wrap items-center gap-2">
                         <button
                             type="button"
-                            class="rounded border border-primary-600 px-3 py-1.5 text-xs font-medium text-primary-700 hover:bg-primary-50"
+                            class="inline-flex items-center gap-1.5 rounded border border-primary-600 px-3 py-1.5 text-xs font-medium text-primary-700 hover:bg-primary-50 disabled:cursor-wait disabled:opacity-60"
+                            :disabled="abriendoFirma === mov.id"
                             @click="abrirFirma(mov)"
                         >
-                            Firmar volante
+                            <Spinner v-if="abriendoFirma === mov.id" />
+                            <span>{{ abriendoFirma === mov.id ? 'Consultando…' : 'Firmar volante' }}</span>
                         </button>
                         <span class="text-xs text-gray-500">
                             Solo asistentes del titular al que fue turnado.
@@ -1464,11 +1554,12 @@ function claseMovimiento(tipo) {
                         </div>
                         <button
                             type="button"
-                            class="mt-3 rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+                            class="mt-3 inline-flex items-center gap-1.5 rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:cursor-wait disabled:opacity-50"
                             :disabled="firma.guardando"
                             @click="activarYFirmar"
                         >
-                            {{ firma.guardando ? 'Activando…' : 'Activar y firmar' }}
+                            <Spinner v-if="firma.guardando" />
+                            <span>{{ firma.guardando ? 'Activando…' : 'Activar y firmar' }}</span>
                         </button>
                     </template>
 
@@ -1490,11 +1581,12 @@ function claseMovimiento(tipo) {
                             </label>
                             <button
                                 type="button"
-                                class="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+                                class="inline-flex items-center gap-1.5 rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:cursor-wait disabled:opacity-50"
                                 :disabled="firma.guardando"
                                 @click="firmarVolante"
                             >
-                                {{ firma.guardando ? 'Firmando…' : 'Firmar volante' }}
+                                <Spinner v-if="firma.guardando" />
+                                <span>{{ firma.guardando ? 'Firmando…' : 'Firmar volante' }}</span>
                             </button>
                         </div>
                     </template>

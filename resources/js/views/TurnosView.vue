@@ -3,6 +3,7 @@ import { onMounted, reactive, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import client from '../api/client';
 import { abrirEnNuevaVentana, descargar } from '../api/descargar';
+import Spinner from '../components/Spinner.vue';
 
 const items = ref([]);
 const meta = ref(null);
@@ -11,6 +12,8 @@ const error = ref('');
 const cargando = ref(false);
 const exportando = ref(false);
 const volanteGenerando = ref(null);
+const abriendo = ref({});
+const borrando = ref(null);
 
 const filtros = reactive({
     estado: '',
@@ -87,17 +90,22 @@ async function imprimirVolante(turno) {
 }
 
 async function verAcuse(turno) {
+    const key = `acuse-${turno.id}`;
+    abriendo.value[key] = true;
     error.value = '';
     try {
         await abrirEnNuevaVentana(turno.acuse_url || `/turnos/${turno.id}/acuse`);
     } catch (err) {
         error.value = err.response?.data?.message || 'No se pudo abrir el acuse.';
+    } finally {
+        abriendo.value[key] = false;
     }
 }
 
 async function borrarTurno(turno) {
     if (!confirm(`¿Borrar el turno #${turno.id}? Esta acción no se puede deshacer.`)) return;
 
+    borrando.value = turno.id;
     error.value = '';
 
     try {
@@ -105,6 +113,8 @@ async function borrarTurno(turno) {
         await cargar();
     } catch (err) {
         error.value = err.response?.data?.message || 'No se pudo borrar el turno.';
+    } finally {
+        borrando.value = null;
     }
 }
 
@@ -135,14 +145,21 @@ function claseEstado(estado) {
             <div class="flex gap-2">
                 <button
                     type="button"
-                    class="rounded border px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                    class="inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 disabled:cursor-wait disabled:opacity-50"
                     :disabled="exportando"
                     @click="exportar"
                 >
-                    {{ exportando ? 'Exportando…' : 'Exportar CSV' }}
+                    <Spinner v-if="exportando" />
+                    <span>{{ exportando ? 'Exportando…' : 'Exportar CSV' }}</span>
                 </button>
-                <button type="button" class="rounded border px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100" @click="cargar()">
-                    Actualizar
+                <button
+                    type="button"
+                    class="inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 disabled:cursor-wait disabled:opacity-50"
+                    :disabled="cargando"
+                    @click="cargar()"
+                >
+                    <Spinner v-if="cargando" />
+                    <span>{{ cargando ? 'Actualizando…' : 'Actualizar' }}</span>
                 </button>
             </div>
         </div>
@@ -254,11 +271,14 @@ function claseEstado(estado) {
                             <button
                                 v-if="turno.firmado"
                                 type="button"
-                                class="rounded border border-emerald-600 px-2 py-1 font-medium text-emerald-700 hover:bg-emerald-50"
+                                class="inline-flex items-center gap-1.5 rounded border border-emerald-600 px-2 py-1 font-medium text-emerald-700 hover:bg-emerald-50 disabled:cursor-wait disabled:opacity-60"
+                                :disabled="abriendo[`acuse-${turno.id}`]"
+                                :aria-busy="Boolean(abriendo[`acuse-${turno.id}`])"
                                 title="Consultar el volante firmado electrónicamente como acuse de recibo."
                                 @click="verAcuse(turno)"
                             >
-                                Ver acuse
+                                <Spinner v-if="abriendo[`acuse-${turno.id}`]" />
+                                <span>{{ abriendo[`acuse-${turno.id}`] ? 'Abriendo…' : 'Ver acuse' }}</span>
                             </button>
                             <span
                                 v-else-if="turno.acuse_pendiente"
@@ -273,20 +293,23 @@ function claseEstado(estado) {
                             <div class="flex items-center gap-2">
                                 <button
                                     type="button"
-                                    class="rounded bg-primary-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+                                    class="inline-flex items-center gap-1.5 rounded bg-primary-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-700 disabled:cursor-wait disabled:opacity-50"
                                     :disabled="volanteGenerando === turno.id"
                                     @click="imprimirVolante(turno)"
                                 >
-                                    {{ volanteGenerando === turno.id ? 'Generando…' : 'Imprimir volante' }}
+                                    <Spinner v-if="volanteGenerando === turno.id" />
+                                    <span>{{ volanteGenerando === turno.id ? 'Generando…' : 'Imprimir volante' }}</span>
                                 </button>
                                 <span v-if="turno.volante_generado" class="text-green-600" title="Volante generado">✓</span>
                                 <button
                                     v-if="turno.puede_eliminar"
                                     type="button"
-                                    class="rounded border border-red-300 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                                    class="inline-flex items-center gap-1.5 rounded border border-red-300 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:cursor-wait disabled:opacity-60"
+                                    :disabled="borrando === turno.id"
                                     @click="borrarTurno(turno)"
                                 >
-                                    Borrar
+                                    <Spinner v-if="borrando === turno.id" />
+                                    <span>{{ borrando === turno.id ? 'Borrando…' : 'Borrar' }}</span>
                                 </button>
                             </div>
                         </td>

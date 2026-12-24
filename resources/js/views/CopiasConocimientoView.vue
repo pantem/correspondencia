@@ -4,6 +4,7 @@ import client from '../api/client';
 import { abrirEnNuevaVentana, descargar } from '../api/descargar';
 import ProcedenciaSelect from '../components/ProcedenciaSelect.vue';
 import SideIcon from '../components/SideIcon.vue';
+import Spinner from '../components/Spinner.vue';
 import { useAuthStore } from '../stores/auth';
 
 const iconoCopia = 'M9 12.75 11.25 15 15 9.75M7.5 3.75h9A1.5 1.5 0 0 1 18 5.25v13.5A1.5 1.5 0 0 1 16.5 20.25h-9A1.5 1.5 0 0 1 6 18.75V5.25A1.5 1.5 0 0 1 7.5 3.75Z';
@@ -57,6 +58,8 @@ const errorHistorialCopia = ref('');
 const acuseInputsCopia = ref({});
 const subiendoAcuseCopia = ref({});
 const generandoVolanteCopia = ref({});
+const abriendo = ref({});
+const abriendoFirmaCopia = ref(null);
 const firmaCopia = reactive({
     abierta: false,
     movimientoId: null,
@@ -188,18 +191,54 @@ function ver(copia) {
 }
 
 async function abrirPdf(copia) {
+    const key = `pdf-${copia.id}`;
+    abriendo.value[key] = true;
+    errorLista.value = '';
     try {
         await abrirEnNuevaVentana(`/copias-conocimiento/${copia.id}/archivo`);
     } catch {
         errorLista.value = 'No se pudo abrir el documento.';
+    } finally {
+        abriendo.value[key] = false;
     }
 }
 
 async function descargarCopia(copia) {
+    const key = `descarga-${copia.id}`;
+    abriendo.value[key] = true;
+    errorLista.value = '';
     try {
         await descargar(`/copias-conocimiento/${copia.id}/descargar`, copia.original_name || `${copia.folio}.pdf`);
     } catch {
         errorLista.value = 'No se pudo descargar el documento.';
+    } finally {
+        abriendo.value[key] = false;
+    }
+}
+
+async function abrirArchivoCopia(archivo) {
+    const key = `archivo-${archivo.id}`;
+    abriendo.value[key] = true;
+    errorHistorialCopia.value = '';
+    try {
+        await abrirEnNuevaVentana(archivo.url, archivo.mime_type);
+    } catch {
+        errorHistorialCopia.value = 'No se pudo abrir el archivo.';
+    } finally {
+        abriendo.value[key] = false;
+    }
+}
+
+async function abrirVolantePdfCopia(volante) {
+    const key = `pdf-volante-${volante.id}`;
+    abriendo.value[key] = true;
+    errorHistorialCopia.value = '';
+    try {
+        await abrirEnNuevaVentana(`/volantes/${volante.id}/pdf`);
+    } catch (err) {
+        errorHistorialCopia.value = err.response?.data?.message || 'No se pudo abrir el volante.';
+    } finally {
+        abriendo.value[key] = false;
     }
 }
 
@@ -340,36 +379,56 @@ async function generarVolanteCopia(mov) {
 async function abrirAcuseCopia(copia) {
     if (!copia?.acuse_url) return;
 
+    const key = `acuse-${copia.id}`;
+    abriendo.value[key] = true;
+    errorHistorialCopia.value = '';
+    errorLista.value = '';
     try {
         await abrirEnNuevaVentana(copia.acuse_url);
     } catch (err) {
         const mensaje = err.response?.data?.message || 'No se pudo abrir el acuse.';
         errorHistorialCopia.value = mensaje;
         errorLista.value = mensaje;
+    } finally {
+        abriendo.value[key] = false;
     }
 }
 
 async function abrirAcuseMovimientoCopia(mov) {
+    const key = `acuse-mov-${mov.id}`;
+    abriendo.value[key] = true;
+    errorHistorialCopia.value = '';
     try {
         await abrirEnNuevaVentana(mov.acuse_url || `/movimientos/${mov.id}/acuse`);
     } catch (err) {
         errorHistorialCopia.value = err.response?.data?.message || 'No se pudo abrir el acuse.';
+    } finally {
+        abriendo.value[key] = false;
     }
 }
 
 async function abrirVolanteGeneralCopia(copia) {
     if (!copia?.document?.folio) return;
 
+    const key = `volante-general-${copia.id}`;
+    abriendo.value[key] = true;
+    errorHistorialCopia.value = '';
+    errorLista.value = '';
     try {
         await abrirEnNuevaVentana(`/documents/${copia.document.folio}/volantes/general/pdf`);
     } catch (err) {
         const mensaje = err.response?.data?.message || 'No se pudo abrir el volante general.';
         errorHistorialCopia.value = mensaje;
         errorLista.value = mensaje;
+    } finally {
+        abriendo.value[key] = false;
     }
 }
 
 async function descargarVolanteCopia(volante) {
+    const key = `descarga-volante-${volante.id}`;
+    abriendo.value[key] = true;
+    errorHistorialCopia.value = '';
     try {
         await descargar(
             `/volantes/${volante.id}/pdf`,
@@ -377,6 +436,8 @@ async function descargarVolanteCopia(volante) {
         );
     } catch {
         errorHistorialCopia.value = 'No se pudo descargar el volante.';
+    } finally {
+        abriendo.value[key] = false;
     }
 }
 
@@ -399,6 +460,7 @@ function cerrarFirmaCopia() {
 }
 
 async function abrirFirmaCopia(mov) {
+    abriendoFirmaCopia.value = mov.id;
     firmaCopia.abierta = true;
     firmaCopia.movimientoId = mov.id;
     firmaCopia.certificado = null;
@@ -422,6 +484,7 @@ async function abrirFirmaCopia(mov) {
         firmaCopia.error = err.response?.data?.message || 'No se pudo consultar su certificado.';
     } finally {
         firmaCopia.cargando = false;
+        abriendoFirmaCopia.value = null;
     }
 }
 
@@ -728,9 +791,10 @@ onMounted(() => {
                 <button
                     type="submit"
                     :disabled="guardando"
-                    class="rounded bg-primary-600 px-5 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+                    class="inline-flex items-center gap-1.5 rounded bg-primary-600 px-5 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:cursor-wait disabled:opacity-50"
                 >
-                    {{ guardando ? 'Guardando…' : 'Guardar' }}
+                    <Spinner v-if="guardando" />
+                    <span>{{ guardando ? 'Guardando…' : 'Guardar' }}</span>
                 </button>
             </div>
         </form>
@@ -749,8 +813,13 @@ onMounted(() => {
                         class="mt-1 w-full rounded border border-gray-300 px-3 py-1.5 text-sm"
                     />
                 </label>
-                <button type="submit" class="rounded bg-primary-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-primary-700">
-                    Buscar
+                <button
+                    type="submit"
+                    class="inline-flex items-center gap-1.5 rounded bg-primary-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-primary-700 disabled:cursor-wait disabled:opacity-50"
+                    :disabled="cargandoLista"
+                >
+                    <Spinner v-if="cargandoLista" />
+                    <span>{{ cargandoLista ? 'Buscando…' : 'Buscar' }}</span>
                 </button>
                 <button
                     type="button"
@@ -826,17 +895,27 @@ onMounted(() => {
                                     <button
                                         v-if="copia.firmada"
                                         type="button"
-                                        class="text-emerald-700 hover:underline"
+                                        class="inline-flex items-center gap-1 text-emerald-700 hover:underline disabled:cursor-wait disabled:opacity-60"
+                                        :disabled="abriendo[`acuse-${copia.id}`]"
+                                        :aria-busy="Boolean(abriendo[`acuse-${copia.id}`])"
                                         title="Consultar el volante firmado electrónicamente como acuse de recibo."
                                         @click="abrirAcuseCopia(copia)"
                                     >
-                                        Ver acuse
+                                        <Spinner v-if="abriendo[`acuse-${copia.id}`]" />
+                                        <span>{{ abriendo[`acuse-${copia.id}`] ? 'Abriendo…' : 'Ver acuse' }}</span>
                                     </button>
                                     <button type="button" class="text-primary-700 hover:underline" @click="ver(copia)">
                                         Ver
                                     </button>
-                                    <button type="button" class="text-primary-700 hover:underline" @click="descargarCopia(copia)">
-                                        Descargar
+                                    <button
+                                        type="button"
+                                        class="inline-flex items-center gap-1 text-primary-700 hover:underline disabled:cursor-wait disabled:opacity-60"
+                                        :disabled="abriendo[`descarga-${copia.id}`]"
+                                        :aria-busy="Boolean(abriendo[`descarga-${copia.id}`])"
+                                        @click="descargarCopia(copia)"
+                                    >
+                                        <Spinner v-if="abriendo[`descarga-${copia.id}`]" />
+                                        <span>{{ abriendo[`descarga-${copia.id}`] ? 'Descargando…' : 'Descargar' }}</span>
                                     </button>
                                     <button
                                         v-if="puedeTurnarCopia"
@@ -970,10 +1049,13 @@ onMounted(() => {
                     <button
                         v-if="seleccionada.firmada"
                         type="button"
-                        class="rounded border border-emerald-600 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50"
+                        class="inline-flex items-center gap-1.5 rounded border border-emerald-600 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50 disabled:cursor-wait disabled:opacity-60"
+                        :disabled="abriendo[`acuse-${seleccionada.id}`]"
+                        :aria-busy="Boolean(abriendo[`acuse-${seleccionada.id}`])"
                         @click="abrirAcuseCopia(seleccionada)"
                     >
-                        Ver acuse
+                        <Spinner v-if="abriendo[`acuse-${seleccionada.id}`]" />
+                        <span>{{ abriendo[`acuse-${seleccionada.id}`] ? 'Abriendo…' : 'Ver acuse' }}</span>
                     </button>
                     <button
                         v-if="seleccionada.document_id"
@@ -994,10 +1076,12 @@ onMounted(() => {
                     <button
                         v-if="seleccionada.document_id && !auth.user?.es_asistente"
                         type="button"
-                        class="rounded border border-primary-300 px-4 py-2 text-sm font-medium text-primary-700 hover:bg-primary-50"
+                        class="inline-flex items-center gap-1.5 rounded border border-primary-300 px-4 py-2 text-sm font-medium text-primary-700 hover:bg-primary-50 disabled:cursor-wait disabled:opacity-60"
+                        :disabled="abriendo[`volante-general-${seleccionada.id}`]"
                         @click="abrirVolanteGeneralCopia(seleccionada)"
                     >
-                        Volante general
+                        <Spinner v-if="abriendo[`volante-general-${seleccionada.id}`]" />
+                        <span>{{ abriendo[`volante-general-${seleccionada.id}`] ? 'Abriendo…' : 'Volante general' }}</span>
                     </button>
                     <button
                         type="button"
@@ -1008,17 +1092,23 @@ onMounted(() => {
                     </button>
                     <button
                         type="button"
-                        class="rounded border border-primary-300 px-4 py-2 text-sm font-medium text-primary-700 hover:bg-primary-50"
+                        class="inline-flex items-center gap-1.5 rounded border border-primary-300 px-4 py-2 text-sm font-medium text-primary-700 hover:bg-primary-50 disabled:cursor-wait disabled:opacity-60"
+                        :disabled="abriendo[`descarga-${seleccionada.id}`]"
+                        :aria-busy="Boolean(abriendo[`descarga-${seleccionada.id}`])"
                         @click="descargarCopia(seleccionada)"
                     >
-                        Descargar
+                        <Spinner v-if="abriendo[`descarga-${seleccionada.id}`]" />
+                        <span>{{ abriendo[`descarga-${seleccionada.id}`] ? 'Descargando…' : 'Descargar' }}</span>
                     </button>
                     <button
                         type="button"
-                        class="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
+                        class="inline-flex items-center gap-1.5 rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:cursor-wait disabled:opacity-60"
+                        :disabled="abriendo[`pdf-${seleccionada.id}`]"
+                        :aria-busy="Boolean(abriendo[`pdf-${seleccionada.id}`])"
                         @click="abrirPdf(seleccionada)"
                     >
-                        Abrir PDF
+                        <Spinner v-if="abriendo[`pdf-${seleccionada.id}`]" />
+                        <span>{{ abriendo[`pdf-${seleccionada.id}`] ? 'Abriendo…' : 'Abrir PDF' }}</span>
                     </button>
                 </div>
             </div>
@@ -1080,11 +1170,12 @@ onMounted(() => {
                     </button>
                     <button
                         type="button"
-                        class="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+                        class="inline-flex items-center gap-1.5 rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:cursor-wait disabled:opacity-50"
                         :disabled="guardandoTurnoCopia"
                         @click="turnarCopia"
                     >
-                        {{ guardandoTurnoCopia ? 'Turnando…' : 'Confirmar turnado' }}
+                        <Spinner v-if="guardandoTurnoCopia" />
+                        <span>{{ guardandoTurnoCopia ? 'Turnando…' : 'Confirmar turnado' }}</span>
                     </button>
                 </div>
             </div>
@@ -1113,18 +1204,22 @@ onMounted(() => {
 
                 <button
                     type="button"
-                    class="mt-3 rounded border px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100"
+                    class="mt-3 inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 disabled:cursor-wait disabled:opacity-50"
+                    :disabled="cargandoHistorialCopia"
                     @click="cargarHistorialCopia"
                 >
-                    Actualizar
+                    <Spinner v-if="cargandoHistorialCopia" />
+                    <span>{{ cargandoHistorialCopia ? 'Cargando…' : 'Actualizar' }}</span>
                 </button>
                 <button
                     v-if="copiaHistorial.document_id && !auth.user?.es_asistente"
                     type="button"
-                    class="mt-3 rounded border px-3 py-1.5 text-sm text-primary-700 hover:bg-primary-50"
+                    class="mt-3 inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-sm text-primary-700 hover:bg-primary-50 disabled:cursor-wait disabled:opacity-60"
+                    :disabled="abriendo[`volante-general-${copiaHistorial.id}`]"
                     @click="abrirVolanteGeneralCopia(copiaHistorial)"
                 >
-                    Volante general
+                    <Spinner v-if="abriendo[`volante-general-${copiaHistorial.id}`]" />
+                    <span>{{ abriendo[`volante-general-${copiaHistorial.id}`] ? 'Abriendo…' : 'Volante general' }}</span>
                 </button>
 
                 <div v-if="errorHistorialCopia" class="mt-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -1157,6 +1252,7 @@ onMounted(() => {
                                 v-if="mov.puede_subir_acuse"
                                 class="inline-flex cursor-pointer items-center gap-2 rounded border px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-100"
                             >
+                                <Spinner v-if="subiendoAcuseCopia[mov.id]" />
                                 <span>{{ subiendoAcuseCopia[mov.id] ? 'Subiendo…' : 'Digitalizar acuse' }}</span>
                                 <input
                                     :ref="(el) => (acuseInputsCopia[mov.id] = el)"
@@ -1171,10 +1267,12 @@ onMounted(() => {
                                 <li v-for="archivo in mov.archivos" :key="archivo.id" class="text-xs">
                                     <button
                                         type="button"
-                                        class="text-primary-700 hover:underline"
-                                        @click="abrirEnNuevaVentana(archivo.url, archivo.mime_type)"
+                                        class="inline-flex items-center gap-1 text-primary-700 hover:underline disabled:cursor-wait disabled:opacity-60"
+                                        :disabled="abriendo[`archivo-${archivo.id}`]"
+                                        @click="abrirArchivoCopia(archivo)"
                                     >
-                                        {{ archivo.original_name }} (v{{ archivo.version }})
+                                        <Spinner v-if="abriendo[`archivo-${archivo.id}`]" />
+                                        <span>{{ archivo.original_name }} (v{{ archivo.version }})</span>
                                     </button>
                                 </li>
                             </ul>
@@ -1191,36 +1289,43 @@ onMounted(() => {
                                 </span>
                                 <button
                                     type="button"
-                                    class="rounded border px-2 py-1 text-primary-700 hover:bg-white"
-                                    @click="abrirEnNuevaVentana(`/volantes/${volanteActual(mov).id}/pdf`)"
+                                    class="inline-flex items-center gap-1.5 rounded border px-2 py-1 text-primary-700 hover:bg-white disabled:cursor-wait disabled:opacity-60"
+                                    :disabled="abriendo[`pdf-volante-${volanteActual(mov).id}`]"
+                                    :aria-busy="Boolean(abriendo[`pdf-volante-${volanteActual(mov).id}`])"
+                                    @click="abrirVolantePdfCopia(volanteActual(mov))"
                                 >
-                                    Ver PDF
+                                    <Spinner v-if="abriendo[`pdf-volante-${volanteActual(mov).id}`]" />
+                                    <span>{{ abriendo[`pdf-volante-${volanteActual(mov).id}`] ? 'Abriendo…' : 'Ver PDF' }}</span>
                                 </button>
                                 <button
                                     type="button"
-                                    class="rounded border px-2 py-1 text-gray-700 hover:bg-white"
+                                    class="inline-flex items-center gap-1.5 rounded border px-2 py-1 text-gray-700 hover:bg-white disabled:cursor-wait disabled:opacity-60"
+                                    :disabled="abriendo[`descarga-volante-${volanteActual(mov).id}`]"
                                     @click="descargarVolanteCopia(volanteActual(mov))"
                                 >
-                                    Descargar
+                                    <Spinner v-if="abriendo[`descarga-volante-${volanteActual(mov).id}`]" />
+                                    <span>{{ abriendo[`descarga-volante-${volanteActual(mov).id}`] ? 'Descargando…' : 'Descargar' }}</span>
                                 </button>
                                 <button
                                     v-if="auth.has('turns.update') && !auth.user?.es_asistente && ['pendiente', 'en_tramite'].includes(mov.turno?.estado)"
                                     type="button"
-                                    class="rounded border px-2 py-1 text-gray-700 hover:bg-white disabled:opacity-50"
+                                    class="inline-flex items-center gap-1.5 rounded border px-2 py-1 text-gray-700 hover:bg-white disabled:cursor-wait disabled:opacity-50"
                                     :disabled="generandoVolanteCopia[mov.turno_id]"
                                     @click="generarVolanteCopia(mov)"
                                 >
-                                    {{ generandoVolanteCopia[mov.turno_id] ? 'Generando…' : 'Nueva versión' }}
+                                    <Spinner v-if="generandoVolanteCopia[mov.turno_id]" />
+                                    <span>{{ generandoVolanteCopia[mov.turno_id] ? 'Generando…' : 'Nueva versión' }}</span>
                                 </button>
                             </div>
                             <button
                                 v-else-if="auth.has('turns.update') && !auth.user?.es_asistente && ['pendiente', 'en_tramite'].includes(mov.turno?.estado)"
                                 type="button"
-                                class="rounded border px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                                class="inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-100 disabled:cursor-wait disabled:opacity-50"
                                 :disabled="generandoVolanteCopia[mov.turno_id]"
                                 @click="generarVolanteCopia(mov)"
                             >
-                                {{ generandoVolanteCopia[mov.turno_id] ? 'Generando…' : 'Generar volante' }}
+                                <Spinner v-if="generandoVolanteCopia[mov.turno_id]" />
+                                <span>{{ generandoVolanteCopia[mov.turno_id] ? 'Generando…' : 'Generar volante' }}</span>
                             </button>
                         </div>
 
@@ -1244,20 +1349,25 @@ onMounted(() => {
                             </p>
                             <button
                                 type="button"
-                                class="mt-2 rounded border border-emerald-600 px-3 py-1.5 font-medium text-emerald-700 hover:bg-emerald-100"
+                                class="mt-2 inline-flex items-center gap-1.5 rounded border border-emerald-600 px-3 py-1.5 font-medium text-emerald-700 hover:bg-emerald-100 disabled:cursor-wait disabled:opacity-60"
+                                :disabled="abriendo[`acuse-mov-${mov.id}`]"
+                                :aria-busy="Boolean(abriendo[`acuse-mov-${mov.id}`])"
                                 @click="abrirAcuseMovimientoCopia(mov)"
                             >
-                                Ver acuse
+                                <Spinner v-if="abriendo[`acuse-mov-${mov.id}`]" />
+                                <span>{{ abriendo[`acuse-mov-${mov.id}`] ? 'Abriendo…' : 'Ver acuse' }}</span>
                             </button>
                         </div>
 
                         <div v-else-if="mov.puede_firmar" class="mt-3 flex flex-wrap items-center gap-2">
                             <button
                                 type="button"
-                                class="rounded border border-primary-600 px-3 py-1.5 text-xs font-medium text-primary-700 hover:bg-primary-50"
+                                class="inline-flex items-center gap-1.5 rounded border border-primary-600 px-3 py-1.5 text-xs font-medium text-primary-700 hover:bg-primary-50 disabled:cursor-wait disabled:opacity-60"
+                                :disabled="abriendoFirmaCopia === mov.id"
                                 @click="abrirFirmaCopia(mov)"
                             >
-                                Firmar volante
+                                <Spinner v-if="abriendoFirmaCopia === mov.id" />
+                                <span>{{ abriendoFirmaCopia === mov.id ? 'Consultando…' : 'Firmar volante' }}</span>
                             </button>
                             <span class="text-xs text-gray-500">Solo asistentes del titular al que fue turnado.</span>
                         </div>
@@ -1309,11 +1419,12 @@ onMounted(() => {
                             </div>
                             <button
                                 type="button"
-                                class="mt-3 rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+                                class="mt-3 inline-flex items-center gap-1.5 rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:cursor-wait disabled:opacity-50"
                                 :disabled="firmaCopia.guardando"
                                 @click="activarYFirmarCopia"
                             >
-                                {{ firmaCopia.guardando ? 'Activando…' : 'Activar y firmar' }}
+                                <Spinner v-if="firmaCopia.guardando" />
+                                <span>{{ firmaCopia.guardando ? 'Activando…' : 'Activar y firmar' }}</span>
                             </button>
                         </template>
 
@@ -1328,11 +1439,12 @@ onMounted(() => {
                                 </label>
                                 <button
                                     type="button"
-                                    class="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+                                    class="inline-flex items-center gap-1.5 rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:cursor-wait disabled:opacity-50"
                                     :disabled="firmaCopia.guardando"
                                     @click="firmarCopia"
                                 >
-                                    {{ firmaCopia.guardando ? 'Firmando…' : 'Firmar volante' }}
+                                    <Spinner v-if="firmaCopia.guardando" />
+                                    <span>{{ firmaCopia.guardando ? 'Firmando…' : 'Firmar volante' }}</span>
                                 </button>
                             </div>
                         </template>
