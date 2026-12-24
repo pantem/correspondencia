@@ -118,7 +118,12 @@ class CopiaConocimientoController extends Controller
 
         $query = $this->alcance->aplicarTurnos(
             $copia->document->turnos()
-                ->with(['areaDestino:id,nombre,siglas', 'responsable:id,name,titular_id', 'turnadoPor:id,name'])
+                ->with([
+                    'areaDestino:id,nombre,siglas',
+                    'responsable:id,name,titular_id',
+                    'turnadoPor:id,name',
+                    'turnosHijos:id,turno_padre_id,turnado_por_id',
+                ])
                 ->withExists([
                     'movimientos as entrega_acuse_pendiente_count' => fn ($consulta) => $consulta
                         ->where('tipo', TipoMovimiento::Turnado)

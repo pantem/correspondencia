@@ -55,7 +55,12 @@ class TurnoController extends Controller
 
         $query = $this->alcance->aplicarTurnos(
             $document->turnos()
-                ->with(['areaDestino:id,nombre,siglas', 'responsable:id,name', 'turnadoPor:id,name'])
+                ->with([
+                    'areaDestino:id,nombre,siglas',
+                    'responsable:id,name',
+                    'turnadoPor:id,name',
+                    'turnosHijos:id,turno_padre_id,turnado_por_id',
+                ])
                 ->withExists([
                     'movimientos as entrega_acuse_pendiente_count' => fn ($q) => $q
                         ->where('tipo', TipoMovimiento::Turnado)
@@ -128,6 +133,7 @@ class TurnoController extends Controller
         $this->authorize('documents.view');
 
         $query = $filtros->construir($request)
+            ->with('turnosHijos:id,turno_padre_id,turnado_por_id')
             ->withExists([
                 'movimientos as entrega_acuse_pendiente_count' => fn ($q) => $q
                     ->where('tipo', TipoMovimiento::Turnado)
@@ -160,6 +166,7 @@ class TurnoController extends Controller
                 'responsable:id,name',
                 'turnadoPor:id,name',
                 'resueltoPor:id,name',
+                'turnosHijos:id,turno_padre_id,turnado_por_id',
                 'movimientos.usuarioOrigen:id,name,titular_id,area_id',
                 'movimientos.responsableAnterior:id,name',
                 'movimientos.archivos',

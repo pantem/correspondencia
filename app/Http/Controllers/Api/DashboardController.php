@@ -77,7 +77,7 @@ class DashboardController extends Controller
             ? $this->alcance->responsablesIds($user)
             : [$user->id];
 
-        $misTurnos = Turno::with(['document:id,folio,asunto', 'areaDestino:id,nombre,siglas'])
+        $misTurnos = Turno::with(['document:id,folio,asunto', 'areaDestino:id,nombre,siglas', 'turnosHijos:id,turno_padre_id,turnado_por_id'])
             ->withExists([
                 'movimientos as entrega_acuse_pendiente_count' => fn ($q) => $q
                     ->where('tipo', TipoMovimiento::Turnado)

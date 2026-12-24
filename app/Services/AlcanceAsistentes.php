@@ -61,7 +61,45 @@ class AlcanceAsistentes
             return false;
         }
 
-        return in_array($turno->responsable_id, $this->responsablesIds($user), true);
+        $grupo = $this->responsablesIds($user);
+
+        if ($this->turnoFueTurnadoPorGrupo($turno, $grupo)) {
+            return false;
+        }
+
+        if ($turno->responsable_id !== null) {
+            return in_array((int) $turno->responsable_id, $grupo, true);
+        }
+
+        $titularDestino = $this->titularDelArea($turno->area_destino_id);
+
+        if (! $titularDestino instanceof Titular) {
+            return false;
+        }
+
+        return count(array_intersect($grupo, $this->idsDelTitular($titularDestino))) > 0;
+    }
+
+    /**
+     * El grupo que turnó un documento ya no puede resolverlo: al derivarlo,
+     * la resolución pasa al grupo del área siguiente.
+     *
+     * @param  array<int, int>  $grupo
+     */
+    private function turnoFueTurnadoPorGrupo(Turno $turno, array $grupo): bool
+    {
+        if ($turno->turnado_por_id !== null && in_array((int) $turno->turnado_por_id, $grupo, true)) {
+            return true;
+        }
+
+        $hijos = $turno->relationLoaded('turnosHijos')
+            ? $turno->turnosHijos
+            : $turno->turnosHijos()->get(['id', 'turno_padre_id', 'turnado_por_id']);
+
+        return $hijos->contains(
+            fn (Turno $hijo): bool => $hijo->turnado_por_id !== null
+                && in_array((int) $hijo->turnado_por_id, $grupo, true),
+        );
     }
 
     /**
@@ -156,7 +194,8 @@ class AlcanceAsistentes
         }
 
         return (int) $turno->turnado_por_id === (int) $user->id
-            || in_array($turno->responsable_id, $this->responsablesIds($user), true);
+            || in_array($turno->responsable_id, $this->responsablesIds($user), true)
+            || $this->turnoEsDelAreaDelGrupo($turno, $user);
     }
 
     public function puedeVerDocumento(?User $user, ?Document $documento): bool
@@ -169,9 +208,21 @@ class AlcanceAsistentes
             return true;
         }
 
+        $responsables = $this->responsablesIds($user);
+        $areaTitular = $this->areaDelTitularDeGrupo($user);
+
         return (int) $documento->user_id === (int) $user->id
             || $documento->turnos()
-                ->whereIn('responsable_id', $this->responsablesIds($user))
+                ->where(function (Builder $turnos) use ($responsables, $areaTitular): void {
+                    $turnos->whereIn('responsable_id', $responsables);
+
+                    if ($areaTitular !== null) {
+                        $turnos->orWhere(function (Builder $sinResponsable) use ($areaTitular): void {
+                            $sinResponsable->whereNull('responsable_id')
+                                ->where('area_destino_id', $areaTitular);
+                        });
+                    }
+                })
                 ->exists();
     }
 
@@ -182,12 +233,22 @@ class AlcanceAsistentes
         }
 
         $responsables = $this->responsablesIds($user);
+        $areaTitular = $this->areaDelTitularDeGrupo($user);
 
-        return $query->where(function (Builder $consulta) use ($user, $responsables): void {
+        return $query->where(function (Builder $consulta) use ($user, $responsables, $areaTitular): void {
             $consulta->where('user_id', $user->id)
                 ->orWhereHas(
                     'turnos',
-                    fn (Builder $turnos) => $turnos->whereIn('responsable_id', $responsables),
+                    function (Builder $turnos) use ($responsables, $areaTitular): void {
+                        $turnos->whereIn('responsable_id', $responsables);
+
+                        if ($areaTitular !== null) {
+                            $turnos->orWhere(function (Builder $sinResponsable) use ($areaTitular): void {
+                                $sinResponsable->whereNull('responsable_id')
+                                    ->where('area_destino_id', $areaTitular);
+                            });
+                        }
+                    },
                 );
         });
     }
@@ -199,10 +260,18 @@ class AlcanceAsistentes
         }
 
         $responsables = $this->responsablesIds($user);
+        $areaTitular = $this->areaDelTitularDeGrupo($user);
 
-        return $query->where(function (Builder $consulta) use ($user, $responsables): void {
+        return $query->where(function (Builder $consulta) use ($user, $responsables, $areaTitular): void {
             $consulta->where('turnado_por_id', $user->id)
                 ->orWhereIn('responsable_id', $responsables);
+
+            if ($areaTitular !== null) {
+                $consulta->orWhere(function (Builder $sinResponsable) use ($areaTitular): void {
+                    $sinResponsable->whereNull('responsable_id')
+                        ->where('area_destino_id', $areaTitular);
+                });
+            }
         });
     }
 
@@ -215,6 +284,22 @@ class AlcanceAsistentes
         }
 
         $this->responsablesPorUsuario = [];
+    }
+
+    private function areaDelTitularDeGrupo(User $user): ?int
+    {
+        return $this->titularDelUsuario($user)?->area_id;
+    }
+
+    private function turnoEsDelAreaDelGrupo(Turno $turno, User $user): bool
+    {
+        if ($turno->responsable_id !== null) {
+            return false;
+        }
+
+        $areaTitular = $this->areaDelTitularDeGrupo($user);
+
+        return $areaTitular !== null && (int) $turno->area_destino_id === $areaTitular;
     }
 
     private function titularDelUsuario(User $usuario): ?Titular
